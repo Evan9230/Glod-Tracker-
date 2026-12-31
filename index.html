@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>黄金 AISC 估值与实物长期追踪台</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #eab308;
+      --gold-soft: rgba(234, 179, 8, 0.14);
+      --green: #22c55e;
+      --teal: #14b8a6;
+      --orange: #f97316;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 16px 48px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.65rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    h1 span.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--gold); display: inline-block; box-shadow: 0 0 12px var(--gold); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+    .badge strong { color: var(--gold); }
+    .grid-2 { display: grid; grid-template-columns: 340px 1fr; gap: 18px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+    .form-group input, .form-group select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .form-group input:focus { border-color: var(--gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); }
+    .kpi .val { font-size: 1.38rem; font-weight: 700; margin-top: 4px; }
+    .kpi .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    /* Thermometer */
+    .thermo-wrap { margin: 16px 0 18px; }
+    .thermo-bar {
+      position: relative;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #14b8a6 0%, #22c55e 28%, #eab308 55%, #f97316 78%, #ef4444 100%);
+      margin: 26px 0 10px;
+    }
+    .thermo-marker {
+      position: absolute;
+      top: -6px;
+      width: 4px;
+      height: 26px;
+      background: #fff;
+      border-radius: 2px;
+      box-shadow: 0 0 8px rgba(255,255,255,0.9);
+      transform: translateX(-50%);
+      transition: left 0.25s ease;
+    }
+    .thermo-marker-label {
+      position: absolute;
+      top: -26px;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #0f172a;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      transition: left 0.25s ease;
+    }
+    .thermo-ticks { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 500; font-size: 0.8rem; }
+    tr:last-child td { border-bottom: none; }
+    .tabs { display: inline-flex; background: var(--bg); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.84rem;
+    }
+    .tab-btn.active { background: var(--gold); color: #0f172a; font-weight: 600; }
+    .chart-box { position: relative; height: 300px; margin-top: 8px; }
+    .chart-box-sm { position: relative; height: 220px; margin-top: 14px; }
+    .sim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: center; }
+    @media (max-width: 780px) { .sim-grid { grid-template-columns: 1fr; } }
+    input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+    .btn {
+      background: var(--gold);
+      color: #0f172a;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.06); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); padding: 4px 8px; font-size: 0.76rem; }
+    .ledger-form { display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 8px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .ledger-form { grid-template-columns: repeat(2, 1fr); } }
+    .ledger-form input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      width: 100%;
+    }
+    .section-gap { margin-bottom: 20px; }
+    .table-scroll { overflow-x: auto; }
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1><span class="dot"></span>黄金 AISC 估值与实物长期追踪台</h1>
+        <p class="subtitle">基于全球金矿总维持成本 (AISC) 与上海金 Au99.99 的长期安全边际标尺</p>
+      </div>
+      <div class="badge">数据更新：<strong id="updatedAt">加载中...</strong></div>
+    </header>
+
+    <!-- Section 1: Valuation Console -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>参数控制台</span>
+          <button class="btn btn-ghost" style="padding:4px 10px;font-size:0.78rem;" onclick="resetInputs()">恢复最新行情</button>
+        </div>
+        <div class="form-group">
+          <label><span>上海金 Au99.99 现价 (元/克)</span></label>
+          <input type="number" id="inSge" step="0.5" oninput="recalc()" />
+        </div>
+        <div class="form-group">
+          <label><span>全球均值 AISC (美元/盎司)</span><span id="aiscQuarterTag" style="color:var(--gold)">2026 Q2</span></label>
+          <input type="number" id="inAisc" step="5" oninput="recalc()" />
+        </div>
+        <div class="form-group">
+          <label><span>美元兑人民币汇率 (USD/CNY)</span></label>
+          <input type="number" id="inFx" step="0.01" oninput="recalc()" />
+        </div>
+        <div class="form-group">
+          <label><span>实物金条溢价 / 工费 (元/克)</span></label>
+          <input type="number" id="inFee" step="1" oninput="recalc()" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>当前估值体检</span>
+          <span id="statusPill" class="status-pill">--</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="label">折合人民币 AISC</div>
+            <div class="val" id="kpiAiscRmb">--</div>
+            <div class="sub">元/克 (成本基准)</div>
+          </div>
+          <div class="kpi">
+            <div class="label">上海金 / AISC 倍数</div>
+            <div class="val" id="kpiRatio" style="color:var(--gold)">--</div>
+            <div class="sub">历史中位数 1.45x</div>
+          </div>
+          <div class="kpi">
+            <div class="label">含工费实际买入倍数</div>
+            <div class="val" id="kpiRealRatio">--</div>
+            <div class="sub" id="kpiRealPrice">到手 -- 元/克</div>
+          </div>
+          <div class="kpi">
+            <div class="label">1.5x 合理买点线</div>
+            <div class="val" id="kpiTarget15" style="color:var(--green)">--</div>
+            <div class="sub" id="kpiDiff15">距现价 --</div>
+          </div>
+        </div>
+
+        <div class="thermo-wrap">
+          <div class="thermo-bar">
+            <div id="thermoLabel" class="thermo-marker-label">1.87x</div>
+            <div id="thermoMarker" class="thermo-marker"></div>
+          </div>
+          <div class="thermo-ticks">
+            <span>1.0x (成本线)</span>
+            <span>1.3x (铁底)</span>
+            <span>1.5x (买点线)</span>
+            <span>1.8x (警惕线)</span>
+            <span>2.5x+ (过热)</span>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>估值档位</th>
+                <th>对应上海金 (元/克)</th>
+                <th>距当前现价</th>
+                <th>长期实物配置参考</th>
+              </tr>
+            </thead>
+            <tbody id="tierTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Historical Charts -->
+    <div class="card section-gap">
+      <div class="card-title">
+        <span>历年 AISC 与黄金价格拟合 (2012 – 2026)</span>
+        <div class="tabs">
+          <button class="tab-btn active" id="tabSge" onclick="switchChartMode('sge')">上海金 (元/克)</button>
+          <button class="tab-btn" id="tabUsd" onclick="switchChartMode('usd')">国际金 (美元/盎司)</button>
+        </div>
+      </div>
+      <div class="chart-box"><canvas id="priceChart"></canvas></div>
+      <div class="chart-box-sm"><canvas id="ratioChart"></canvas></div>
+    </div>
+
+    <!-- Section 3: Time Digestion Simulator -->
+    <div class="card section-gap">
+      <div class="card-title"><span>高位时间消化模拟器（当金价横盘、开采成本继续通胀）</span></div>
+      <div class="sim-grid">
+        <div>
+          <div class="form-group">
+            <label><span>推演时间跨度</span><strong id="simYearsVal" style="color:var(--gold)">2 年后</strong></label>
+            <input type="range" id="simYears" min="1" max="5" step="1" value="2" oninput="updateSim()" />
+          </div>
+          <div class="form-group">
+            <label><span>预计 AISC 年化涨幅</span><strong id="simInfVal" style="color:var(--gold)">8% / 年</strong></label>
+            <input type="range" id="simInf" min="0" max="15" step="1" value="8" oninput="updateSim()" />
+          </div>
+          <div class="form-group">
+            <label><span>假设届时上海金价格</span><strong id="simPriceVal" style="color:var(--gold)">750 元/克</strong></label>
+            <input type="range" id="simPrice" min="450" max="1200" step="10" value="750" oninput="updateSim()" />
+          </div>
+        </div>
+        <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 0;">
+          <div class="kpi">
+            <div class="label">推演后折合 AISC</div>
+            <div class="val" id="simFutureAisc">--</div>
+            <div class="sub">元/克</div>
+          </div>
+          <div class="kpi">
+            <div class="label">推演后 1.5x 买点线上移至</div>
+            <div class="val" id="simFuture15" style="color:var(--green)">--</div>
+            <div class="sub">元/克</div>
+          </div>
+          <div class="kpi">
+            <div class="label">届时估值倍数</div>
+            <div class="val" id="simFutureRatio" style="color:var(--gold)">--</div>
+            <div class="sub" id="simVerdict">--</div>
+          </div>
+          <div class="kpi">
+            <div class="label">届时 1.3x 深度价值区</div>
+            <div class="val" id="simFuture13" style="color:var(--teal)">--</div>
+            <div class="sub">元/克</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 4: Physical Gold Ledger -->
+    <div class="card">
+      <div class="card-title">
+        <span>实物黄金本地持仓台账（仅存于当前浏览器本地）</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="exportCSV()">导出 CSV</button>
+          <button class="btn btn-ghost" onclick="exportJSON()">备份 JSON</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">导入备份</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+        </div>
+      </div>
+
+      <div class="kpi-grid" style="margin-bottom:16px;">
+        <div class="kpi">
+          <div class="label">累计持有克重</div>
+          <div class="val" id="ledGrams">0.00 g</div>
+        </div>
+        <div class="kpi">
+          <div class="label">加权平均成本 (含费)</div>
+          <div class="val" id="ledAvgCost">0.00 元/克</div>
+        </div>
+        <div class="kpi">
+          <div class="label">当前持仓市值 (按现价)</div>
+          <div class="val" id="ledMarketVal">0 元</div>
+        </div>
+        <div class="kpi">
+          <div class="label">浮动盈亏</div>
+          <div class="val" id="ledPnl">0 元</div>
+        </div>
+      </div>
+
+      <div class="ledger-form">
+        <input type="date" id="recDate" />
+        <input type="text" id="recChannel" placeholder="渠道 (如: 工行如意金)" />
+        <input type="number" id="recGrams" placeholder="克重 (g)" step="0.01" />
+        <input type="number" id="recPrice" placeholder="买入单价 (含工费 元/克)" step="0.1" />
+        <input type="text" id="recNote" placeholder="备注 (如: 1.5x分批)" />
+        <button class="btn" onclick="addRecord()">+ 记一笔</button>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>渠道/品种</th>
+              <th>克重 (g)</th>
+              <th>含费单价</th>
+              <th>投入总额</th>
+              <th>备注</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      免责声明：本页面数据源自世界黄金协会 (WGC) 及公开市场行情，仅用于历史规律统计、研究与个人记录展示，不构成任何投资建议。所有持仓台账仅存储于您的本地浏览器中，不会上传至任何服务器。
+    </footer>
+  </div>
+
+  <script>
+    const FALLBACK_DATA = {"updated_at": "2026-12-24 15:00 (UTC+8)", "source_note": "AISC 源自世界黄金协会 (WGC)；金价与汇率由 GitHub Actions 每日自动更新", "latest": {"sge_rmb": 779.0, "aisc_usd": 1930, "aisc_quarter": "2026 Q2", "usd_cny": 6.706, "lbma_usd": 3660, "default_fee_rmb": 12.0}, "history": [{"year": 2012, "aisc_usd": 1010, "fx": 6.31, "sge_rmb": 339.0, "lbma_usd": 1669}, {"year": 2013, "aisc_usd": 1090, "fx": 6.15, "sge_rmb": 280.0, "lbma_usd": 1410}, {"year": 2014, "aisc_usd": 980, "fx": 6.14, "sge_rmb": 251.0, "lbma_usd": 1266}, {"year": 2015, "aisc_usd": 895, "fx": 6.28, "sge_rmb": 236.0, "lbma_usd": 1159}, {"year": 2016, "aisc_usd": 880, "fx": 6.64, "sge_rmb": 268.0, "lbma_usd": 1252}, {"year": 2017, "aisc_usd": 905, "fx": 6.75, "sge_rmb": 276.0, "lbma_usd": 1260}, {"year": 2018, "aisc_usd": 925, "fx": 6.62, "sge_rmb": 271.0, "lbma_usd": 1269}, {"year": 2019, "aisc_usd": 955, "fx": 6.91, "sge_rmb": 312.0, "lbma_usd": 1393}, {"year": 2020, "aisc_usd": 990, "fx": 6.9, "sge_rmb": 388.13, "lbma_usd": 1774}, {"year": 2021, "aisc_usd": 1105, "fx": 6.45, "sge_rmb": 373.66, "lbma_usd": 1799}, {"year": 2022, "aisc_usd": 1255, "fx": 6.73, "sge_rmb": 390.58, "lbma_usd": 1802}, {"year": 2023, "aisc_usd": 1325, "fx": 7.08, "sge_rmb": 449.05, "lbma_usd": 1928}, {"year": 2024, "aisc_usd": 1415, "fx": 7.19, "sge_rmb": 548.49, "lbma_usd": 2386}, {"year": 2025, "aisc_usd": 1620, "fx": 7.15, "sge_rmb": 799.18, "lbma_usd": 3432}]};
+    const STORAGE_KEY = 'gold_aisc_physical_ledger_v1';
+    let appData = FALLBACK_DATA;
+    let chartMode = 'sge';
+    let priceChart = null;
+    let ratioChart = null;
+
+    async function init() {
+      document.getElementById('recDate').value = new Date().toISOString().slice(0, 10);
+      try {
+        const res = await fetch('./data.json?t=' + Date.now());
+        if (res.ok) {
+          appData = await res.json();
+        }
+      } catch (e) {
+        console.info('Using embedded fallback data:', e.message);
+      }
+      document.getElementById('updatedAt').textContent = appData.updated_at || '本地内置数据';
+      document.getElementById('aiscQuarterTag').textContent = appData.latest.aisc_quarter || '最新季度';
+      resetInputs();
+      renderLedger();
+    }
+
+    function resetInputs() {
+      const l = appData.latest;
+      document.getElementById('inSge').value = l.sge_rmb;
+      document.getElementById('inAisc').value = l.aisc_usd;
+      document.getElementById('inFx').value = l.usd_cny;
+      document.getElementById('inFee').value = l.default_fee_rmb ?? 12;
+      document.getElementById('simPrice').value = Math.round(l.sge_rmb / 10) * 10;
+      recalc();
+    }
+
+    function getStatusInfo(ratio) {
+      if (ratio <= 1.3) return { text: '深度价值区 (历史铁底)', bg: 'rgba(20,184,166,0.2)', color: '#2dd4bf' };
+      if (ratio <= 1.5) return { text: '合理建仓区 (≤1.5x 买点)', bg: 'rgba(34,197,94,0.2)', color: '#4ade80' };
+      if (ratio <= 1.8) return { text: '温和溢价区 (持有/慢买)', bg: 'rgba(234,179,8,0.2)', color: '#facc15' };
+      return { text: '高溢价区 (忌一次性追高)', bg: 'rgba(239,68,68,0.2)', color: '#f87171' };
+    }
+
+    function recalc() {
+      const sge = parseFloat(document.getElementById('inSge').value) || 0;
+      const aiscUsd = parseFloat(document.getElementById('inAisc').value) || 1;
+      const fx = parseFloat(document.getElementById('inFx').value) || 1;
+      const fee = parseFloat(document.getElementById('inFee').value) || 0;
+
+      const aiscRmb = (aiscUsd * fx) / 31.1035;
+      const ratio = sge / aiscRmb;
+      const realPrice = sge + fee;
+      const realRatio = realPrice / aiscRmb;
+      const p15 = aiscRmb * 1.5;
+      const diff15 = ((p15 - sge) / sge) * 100;
+
+      document.getElementById('kpiAiscRmb').textContent = aiscRmb.toFixed(1);
+      document.getElementById('kpiRatio').textContent = ratio.toFixed(2) + 'x';
+      document.getElementById('kpiRealRatio').textContent = realRatio.toFixed(2) + 'x';
+      document.getElementById('kpiRealPrice').textContent = `到手 ${realPrice.toFixed(1)} 元/克`;
+      document.getElementById('kpiTarget15').textContent = p15.toFixed(1);
+      document.getElementById('kpiDiff15').textContent = `距现价 ${diff15 >= 0 ? '+' : ''}${diff15.toFixed(1)}%`;
+
+      const st = getStatusInfo(ratio);
+      const pill = document.getElementById('statusPill');
+      pill.textContent = st.text;
+      pill.style.background = st.bg;
+      pill.style.color = st.color;
+
+      // Thermometer: map 1.0x -> 2.5x to 0% -> 100%
+      const pct = Math.max(0, Math.min(100, ((ratio - 1.0) / 1.5) * 100));
+      document.getElementById('thermoMarker').style.left = pct + '%';
+      document.getElementById('thermoLabel').style.left = pct + '%';
+      document.getElementById('thermoLabel').textContent = ratio.toFixed(2) + 'x';
+
+      const tiers = [
+        { name: '1.2x 极端恐慌底', mult: 1.2, note: '历史年均从未触及，仅极端流动性危机可能闪现' },
+        { name: '1.3x 深度价值底', mult: 1.3, note: '2013–2015 熊市铁底，适合加大实物金条配置力度' },
+        { name: '1.5x 合理买点线', mult: 1.5, note: '贴合历史中位数 (1.45x)，适合启动左侧分批建仓' },
+        { name: '1.8x 溢价警戒线', mult: 1.8, note: '趋势强但波动放大，控制仓位、避免一次性重仓' }
+      ];
+      document.getElementById('tierTable').innerHTML = tiers.map(t => {
+        const target = aiscRmb * t.mult;
+        const gap = ((target - sge) / sge) * 100;
+        const gapStr = `${gap >= 0 ? '+' : ''}${gap.toFixed(1)}%`;
+        return `<tr>
+          <td><strong>${t.name}</strong></td>
+          <td style="color:var(--gold);font-weight:600">${target.toFixed(1)} 元/克</td>
+          <td style="color:${gap >= 0 ? 'var(--green)' : 'var(--muted)'}">${gapStr}</td>
+          <td style="color:var(--muted)">${t.note}</td>
+        </tr>`;
+      }).join('');
+
+      updateSim();
+      renderCharts();
+      renderLedger();
+    }
+
+    function switchChartMode(mode) {
+      chartMode = mode;
+      document.getElementById('tabSge').classList.toggle('active', mode === 'sge');
+      document.getElementById('tabUsd').classList.toggle('active', mode === 'usd');
+      renderCharts();
+    }
+
+    function renderCharts() {
+      const sgeNow = parseFloat(document.getElementById('inSge').value) || appData.latest.sge_rmb;
+      const aiscUsdNow = parseFloat(document.getElementById('inAisc').value) || appData.latest.aisc_usd;
+      const fxNow = parseFloat(document.getElementById('inFx').value) || appData.latest.usd_cny;
+      const lbmaNow = appData.latest.lbma_usd || Math.round(sgeNow * 31.1035 / fxNow);
+
+      const labels = [...appData.history.map(h => String(h.year)), '当前'];
+      let prices, aiscs, unit;
+
+      if (chartMode === 'sge') {
+        unit = '元/克';
+        prices = [...appData.history.map(h => h.sge_rmb), sgeNow];
+        aiscs = [...appData.history.map(h => +(h.aisc_usd * h.fx / 31.1035).toFixed(1)), +(aiscUsdNow * fxNow / 31.1035).toFixed(1)];
+      } else {
+        unit = '美元/盎司';
+        prices = [...appData.history.map(h => h.lbma_usd), lbmaNow];
+        aiscs = [...appData.history.map(h => h.aisc_usd), aiscUsdNow];
+      }
+
+      const line15 = aiscs.map(v => +(v * 1.5).toFixed(1));
+      const line13 = aiscs.map(v => +(v * 1.3).toFixed(1));
+      const ratios = prices.map((p, i) => +(p / aiscs[i]).toFixed(2));
+
+      if (priceChart) priceChart.destroy();
+      priceChart = new Chart(document.getElementById('priceChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: chartMode === 'sge' ? '上海金 Au99.99' : '国际现货金', data: prices, borderColor: '#eab308', backgroundColor: 'rgba(234,179,8,0.1)', borderWidth: 2.8, pointRadius: 3.5, tension: 0.2 },
+            { label: '1.5x AISC 买点线', data: line15, borderColor: '#ef4444', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, tension: 0.2 },
+            { label: '1.3x AISC 深度价值底', data: line13, borderColor: '#14b8a6', borderDash: [3, 3], borderWidth: 1.6, pointRadius: 0, tension: 0.2 },
+            { label: '全球均值 AISC 成本', data: aiscs, borderColor: '#a855f7', borderWidth: 2, pointRadius: 2.5, tension: 0.2 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 12 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8' }, title: { display: true, text: unit, color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+
+      if (ratioChart) ratioChart.destroy();
+      ratioChart = new Chart(document.getElementById('ratioChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '金价 / AISC 倍数',
+              data: ratios,
+              backgroundColor: ratios.map((r, i) => i === ratios.length - 1 ? '#38bdf8' : (r <= 1.5 ? '#22c55e' : '#f97316')),
+              borderRadius: 4
+            },
+            {
+              type: 'line',
+              label: '1.5x 买点基准线',
+              data: labels.map(() => 1.5),
+              borderColor: '#ef4444',
+              borderDash: [5, 4],
+              borderWidth: 1.8,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 12 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+            y: { min: 0, max: Math.max(2.6, Math.ceil(Math.max(...ratios) * 10) / 10 + 0.2), ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+    }
+
+    function updateSim() {
+      const years = parseInt(document.getElementById('simYears').value, 10);
+      const inf = parseFloat(document.getElementById('simInf').value) / 100;
+      const futurePrice = parseFloat(document.getElementById('simPrice').value);
+
+      const aiscUsd = parseFloat(document.getElementById('inAisc').value) || 1930;
+      const fx = parseFloat(document.getElementById('inFx').value) || 6.706;
+      const curAiscRmb = (aiscUsd * fx) / 31.1035;
+
+      const futureAisc = curAiscRmb * Math.pow(1 + inf, years);
+      const future15 = futureAisc * 1.5;
+      const future13 = futureAisc * 1.3;
+      const futureRatio = futurePrice / futureAisc;
+
+      document.getElementById('simYearsVal').textContent = `${years} 年后`;
+      document.getElementById('simInfVal').textContent = `${(inf * 100).toFixed(0)}% / 年`;
+      document.getElementById('simPriceVal').textContent = `${futurePrice} 元/克`;
+
+      document.getElementById('simFutureAisc').textContent = futureAisc.toFixed(1);
+      document.getElementById('simFuture15').textContent = future15.toFixed(1);
+      document.getElementById('simFuture13').textContent = future13.toFixed(1);
+      document.getElementById('simFutureRatio').textContent = futureRatio.toFixed(2) + 'x';
+      document.getElementById('simVerdict').textContent = getStatusInfo(futureRatio).text;
+    }
+
+    // Ledger functions
+    function loadLedger() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
+    }
+    function saveLedger(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      renderLedger();
+    }
+    function addRecord() {
+      const date = document.getElementById('recDate').value;
+      const channel = document.getElementById('recChannel').value.trim() || '银行投资金条';
+      const grams = parseFloat(document.getElementById('recGrams').value);
+      const price = parseFloat(document.getElementById('recPrice').value);
+      const note = document.getElementById('recNote').value.trim();
+      if (!date || !grams || !price || grams <= 0 || price <= 0) {
+        alert('请填写有效的日期、克重和单价');
+        return;
+      }
+      const list = loadLedger();
+      list.unshift({ id: Date.now(), date, channel, grams, price, note });
+      saveLedger(list);
+      document.getElementById('recGrams').value = '';
+      document.getElementById('recPrice').value = '';
+      document.getElementById('recNote').value = '';
+    }
+    function deleteRecord(id) {
+      saveLedger(loadLedger().filter(item => item.id !== id));
+    }
+    function renderLedger() {
+      const list = loadLedger();
+      const curSge = parseFloat(document.getElementById('inSge').value) || appData.latest.sge_rmb;
+      let totalGrams = 0, totalCost = 0;
+      list.forEach(r => { totalGrams += r.grams; totalCost += r.grams * r.price; });
+      const avgCost = totalGrams > 0 ? totalCost / totalGrams : 0;
+      const marketVal = totalGrams * curSge;
+      const pnl = marketVal - totalCost;
+      const pnlPct = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
+
+      document.getElementById('ledGrams').textContent = totalGrams.toFixed(2) + ' g';
+      document.getElementById('ledAvgCost').textContent = avgCost.toFixed(2) + ' 元/克';
+      document.getElementById('ledMarketVal').textContent = Math.round(marketVal).toLocaleString() + ' 元';
+      const pnlEl = document.getElementById('ledPnl');
+      pnlEl.textContent = `${pnl >= 0 ? '+' : ''}${Math.round(pnl).toLocaleString()} 元 (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%)`;
+      pnlEl.style.color = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+
+      const tbody = document.getElementById('ledgerBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">暂无记录，可在上方添加你的实物黄金购入记录</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(r => `
+        <tr>
+          <td>${r.date}</td>
+          <td>${r.channel}</td>
+          <td>${r.grams.toFixed(2)}</td>
+          <td>${r.price.toFixed(2)}</td>
+          <td>${Math.round(r.grams * r.price).toLocaleString()} 元</td>
+          <td style="color:var(--muted)">${r.note || '-'}</td>
+          <td><button class="btn btn-danger" onclick="deleteRecord(${r.id})">删除</button></td>
+        </tr>
+      `).join('');
+    }
+    function exportCSV() {
+      const list = loadLedger();
+      if (!list.length) return alert('暂无持仓记录可导出');
+      const rows = [['日期', '渠道/品种', '克重(g)', '含费单价(元/克)', '总额(元)', '备注'], ...list.map(r => [r.date, r.channel, r.grams, r.price, (r.grams*r.price).toFixed(2), r.note])];
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadFile(csv, 'gold_physical_ledger.csv', 'text/csv;charset=utf-8;');
+    }
+    function exportJSON() {
+      downloadFile(JSON.stringify(loadLedger(), null, 2), 'gold_physical_ledger_backup.json', 'application/json');
+    }
+    function importJSON(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error();
+          saveLedger(parsed);
+          alert('导入成功！');
+        } catch { alert('JSON 文件格式不正确'); }
+      };
+      reader.readAsText(file);
+    }
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    init();
+  </script>
+</body>
+</html>
