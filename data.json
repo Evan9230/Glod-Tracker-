@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-24 15:00 (UTC+8)",
+  "updated_at": "2026-12-31 13:07 (UTC+8)",
   "source_note": "AISC 源自世界黄金协会 (WGC)；金价与汇率由 GitHub Actions 每日自动更新",
   "latest": {
-    "sge_rmb": 779.0,
+    "sge_rmb": 768.5,
     "aisc_usd": 1930,
     "aisc_quarter": "2026 Q2",
-    "usd_cny": 6.706,
+    "usd_cny": 6.6754,
     "lbma_usd": 3660,
     "default_fee_rmb": 12.0
   },
