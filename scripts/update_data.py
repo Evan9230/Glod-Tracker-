@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import os
 from datetime import datetime, timezone, timedelta
@@ -56,13 +58,13 @@ def fetch_sge_au9999_rmb():
     return None
 
 
-def fetch_sge_klines(limit=250):
-    """Fetch SGE Au99.99 daily K-lines to compute MA120, MA200, and RSI14."""
+def fetch_sge_klines(klt=101, limit=250):
+    """Fetch SGE Au99.99 K-lines (klt=101 daily, klt=103 monthly)."""
     try:
         url = (
             "https://push2his.eastmoney.com/api/qt/stock/kline/get"
             f"?secid=118.AU9999&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56"
-            f"&klt=101&fqt=0&end=20500101&lmt={limit}"
+            f"&klt={klt}&fqt=0&end=20500101&lmt={limit}"
         )
         r = requests.get(url, headers=HEADERS, timeout=15)
         r.raise_for_status()
@@ -79,7 +81,7 @@ def fetch_sge_klines(limit=250):
                     parsed.append({"date": dt, "close": round(close, 2)})
         return parsed
     except Exception as e:
-        print(f"[WARN] SGE klines fetch failed: {e}")
+        print(f"[WARN] SGE klines (klt={klt}) fetch failed: {e}")
         return []
 
 
@@ -98,6 +100,106 @@ def calc_rsi(closes, period=14):
         return 100.0
     rs = avg_gain / avg_loss
     return round(100.0 - (100.0 / (1.0 + rs)), 1)
+
+
+def fetch_fred_yoy(series_id):
+    """Download official FRED CSV (no API key) and compute monthly YoY %."""
+    try:
+        url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
+        r = requests.get(url, headers=HEADERS, timeout=20)
+        r.raise_for_status()
+        reader = csv.reader(io.StringIO(r.text))
+        next(reader, None)  # skip header
+        monthly = {}
+        for row in reader:
+            if len(row) >= 2 and row[1] not in ("", "."):
+                ym = row[0][:7]
+                monthly[ym] = float(row[1])
+        yoy = {}
+        for ym, val in sorted(monthly.items()):
+            y, m = int(ym[:4]), int(ym[5:7])
+            prev_ym = f"{y - 1:04d}-{m:02d}"
+            if prev_ym in monthly and monthly[prev_ym] != 0:
+                yoy[ym] = round((val / monthly[prev_ym] - 1.0) * 100.0, 2)
+        return yoy
+    except Exception as e:
+        print(f"[WARN] FRED {series_id} fetch failed: {e}")
+        return {}
+
+
+def fetch_eastmoney_macro(report_name, field_map, page_size=132):
+    """Fetch China monthly macro indicators from EastMoney Datacenter."""
+    try:
+        url = (
+            "https://datacenter-web.eastmoney.com/api/data/v1/get"
+            f"?reportName={report_name}&columns=ALL&pageSize={page_size}"
+            "&sortColumns=REPORT_DATE&sortTypes=-1"
+        )
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        r.raise_for_status()
+        rows = (r.json().get("result") or {}).get("data") or []
+        out = {}
+        for row in rows:
+            dt = row.get("REPORT_DATE")
+            if not dt:
+                continue
+            ym = str(dt)[:7]
+            item = {}
+            for out_key, src_key in field_map.items():
+                val = row.get(src_key)
+                if val is not None and val != "":
+                    try:
+                        item[out_key] = round(float(val), 2)
+                    except (ValueError, TypeError):
+                        pass
+            if item:
+                out[ym] = item
+        return out
+    except Exception as e:
+        print(f"[WARN] EastMoney {report_name} fetch failed: {e}")
+        return {}
+
+
+def build_macro_dataset(gold_monthly_map):
+    # US Macro (10 years)
+    us_cpi = fetch_fred_yoy("CPIAUCSL")
+    us_ppi = fetch_fred_yoy("PPIACO")
+    us_m2 = fetch_fred_yoy("M2SL")
+    us_yms = sorted(set(us_cpi.keys()) | set(us_ppi.keys()) | set(us_m2.keys()))[-120:]
+    us_series = []
+    for ym in us_yms:
+        us_series.append({
+            "ym": ym,
+            "cpi": us_cpi.get(ym),
+            "ppi": us_ppi.get(ym),
+            "m2": us_m2.get(ym),
+            "gold": gold_monthly_map.get(ym),
+        })
+
+    # China Macro (10 years)
+    cn_cpi = fetch_eastmoney_macro("RPT_ECONOMY_CPI", {"cpi": "NATIONAL_SAME"})
+    cn_ppi = fetch_eastmoney_macro("RPT_ECONOMY_PPI", {"ppi": "BASE_SAME"})
+    cn_money = fetch_eastmoney_macro(
+        "RPT_ECONOMY_CURRENCY_SUPPLY",
+        {"m2": "BASIC_CURRENCY_SAME", "m1": "CURRENCY_SAME"},
+    )
+    cn_yms = sorted(set(cn_cpi.keys()) | set(cn_ppi.keys()) | set(cn_money.keys()))[-120:]
+    cn_series = []
+    for ym in cn_yms:
+        m1 = (cn_money.get(ym) or {}).get("m1")
+        m2 = (cn_money.get(ym) or {}).get("m2")
+        spread = round(m1 - m2, 2) if (m1 is not None and m2 is not None) else None
+        cn_series.append({
+            "ym": ym,
+            "cpi": (cn_cpi.get(ym) or {}).get("cpi"),
+            "ppi": (cn_ppi.get(ym) or {}).get("ppi"),
+            "m1": m1,
+            "m2": m2,
+            "m1_m2": spread,
+            "gold": gold_monthly_map.get(ym),
+        })
+
+    return {"us": us_series, "cn": cn_series}
 
 
 def main():
@@ -130,9 +232,9 @@ def main():
         updated = True
         print(f"[FALLBACK] Estimated SGE Au99.99 = {est_sge} RMB/g")
 
-    klines = fetch_sge_klines(250)
-    if len(klines) >= 20:
-        closes = [k["close"] for k in klines]
+    daily_klines = fetch_sge_klines(klt=101, limit=250)
+    if len(daily_klines) >= 20:
+        closes = [k["close"] for k in daily_klines]
         ma120 = round(sum(closes[-120:]) / min(len(closes), 120), 2)
         ma200 = round(sum(closes[-200:]) / min(len(closes), 200), 2)
         rsi14 = calc_rsi(closes, 14)
@@ -140,12 +242,21 @@ def main():
             "ma120": ma120,
             "ma200": ma200,
             "rsi14": rsi14,
-            "last_kline_date": klines[-1]["date"],
-            "sample_days": len(klines),
+            "last_kline_date": daily_klines[-1]["date"],
+            "sample_days": len(daily_klines),
         }
-        payload["history_daily"] = klines[-120:]
+        payload["history_daily"] = daily_klines[-120:]
         updated = True
         print(f"[OK] Technicals: MA120={ma120}, MA200={ma200}, RSI14={rsi14}")
+
+    # Monthly Gold + 10-Year US/CN Macro
+    monthly_klines = fetch_sge_klines(klt=103, limit=135)
+    gold_monthly_map = {k["date"][:7]: k["close"] for k in monthly_klines}
+    macro = build_macro_dataset(gold_monthly_map)
+    if macro["us"] or macro["cn"]:
+        payload["macro"] = macro
+        updated = True
+        print(f"[OK] Macro updated: US={len(macro['us'])}m, CN={len(macro['cn'])}m, GoldMonthly={len(gold_monthly_map)}m")
 
     if updated:
         tz_cn = timezone(timedelta(hours=8))
