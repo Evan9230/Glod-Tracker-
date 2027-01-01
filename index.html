@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>黄金买入信号看板</title>
+  <title>黄金买入信号 & 中美宏观周期</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -13,6 +13,8 @@
       --text: #e6edf3;
       --muted: #8b949e;
       --gold: #f0b90b;
+      --blue: #58a6ff;
+      --purple: #bc8cff;
       --green: #2ea043;
       --green-bg: rgba(46, 160, 67, 0.14);
       --yellow: #d29922;
@@ -27,21 +29,49 @@
       color: var(--text);
       line-height: 1.5;
       padding: 16px;
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
     }
     header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
+      gap: 10px;
+      margin-bottom: 14px;
     }
     h1 { font-size: 20px; font-weight: 700; color: var(--gold); }
     .meta { font-size: 12px; color: var(--muted); }
 
-    /* Overall Banner */
+    .main-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: #21262d;
+      color: var(--gold);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
     .banner {
       border-radius: 14px;
       padding: 18px 20px;
@@ -56,14 +86,9 @@
     .banner.green { background: var(--green-bg); border-color: var(--green); }
     .banner.yellow { background: var(--yellow-bg); border-color: var(--yellow); }
     .banner.red { background: var(--red-bg); border-color: var(--red); }
-    .banner-title { font-size: 22px; font-weight: 800; }
+    .banner-title { font-size: 20px; font-weight: 800; }
     .banner-sub { font-size: 13px; color: var(--text); opacity: 0.9; margin-top: 4px; }
-    .banner-counts {
-      display: flex;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 600;
-    }
+    .banner-counts { display: flex; gap: 8px; }
     .pill {
       padding: 4px 10px;
       border-radius: 999px;
@@ -76,10 +101,15 @@
     .pill.red { background: var(--red-bg); color: #ff7b72; border: 1px solid var(--red); }
     .pill.gray { background: #21262d; color: var(--muted); border: 1px solid var(--border); }
 
-    /* KPI Strip */
     .kpi-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi-strip-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
       margin-bottom: 16px;
     }
@@ -93,7 +123,6 @@
     .kpi-val { font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--gold); }
     .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    /* 4 Signal Cards */
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -102,15 +131,17 @@
     }
     @media (max-width: 640px) {
       .grid-2 { grid-template-columns: 1fr; }
-      .kpi-strip { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-      .kpi-val { font-size: 15px; }
+      .kpi-strip-4 { grid-template-columns: repeat(2, 1fr); }
+      .kpi-val { font-size: 16px; }
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
+      margin-bottom: 16px;
     }
+    .grid-2 .card { margin-bottom: 0; }
     .card-head {
       display: flex;
       justify-content: space-between;
@@ -120,24 +151,11 @@
     .card-title { font-size: 14px; font-weight: 700; }
     .card-metric { font-size: 26px; font-weight: 800; margin: 4px 0; }
     .card-detail { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-    .card-note {
-      font-size: 13px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
-      color: var(--text);
-    }
+    .card-note { font-size: 13px; padding-top: 8px; border-top: 1px dashed var(--border); }
 
-    /* RSI Bar */
-    .rsi-bar-wrap {
-      height: 6px;
-      background: #21262d;
-      border-radius: 99px;
-      overflow: hidden;
-      margin: 8px 0;
-    }
+    .rsi-bar-wrap { height: 6px; background: #21262d; border-radius: 99px; overflow: hidden; margin: 8px 0; }
     .rsi-bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
 
-    /* Chart & Tools */
     .section-title {
       font-size: 15px;
       font-weight: 700;
@@ -145,17 +163,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
-    .chart-box { height: 240px; position: relative; }
+    .chart-box { height: 260px; position: relative; }
+    .chart-box-tall { height: 320px; position: relative; }
 
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     @media (max-width: 640px) { .controls { grid-template-columns: 1fr; } }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input {
+    input[type="number"], input[type="date"] {
       width: 100%;
       background: #0d1117;
       border: 1px solid var(--border);
@@ -168,172 +185,249 @@
       background: #21262d;
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 12px;
+      padding: 7px 12px;
       border-radius: 8px;
       font-size: 13px;
       cursor: pointer;
     }
     button.primary { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 700; }
-    button:active { opacity: 0.8; }
+    button.seg-active { background: var(--blue); color: #000; border-color: var(--blue); font-weight: 700; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
-    /* Ledger Table */
-    .ledger-form {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr auto;
-      gap: 8px;
-      margin-bottom: 12px;
+    .macro-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
     }
+    .check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-pill input { width: auto; margin: 0; accent-color: var(--gold); }
+    .corr-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .corr-item b { color: var(--text); }
+
+    .ledger-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; margin-bottom: 12px; }
     @media (max-width: 640px) { .ledger-form { grid-template-columns: 1fr 1fr; } }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-weight: 600; font-size: 12px; }
     .text-green { color: #56d364; }
     .text-red { color: #ff7b72; }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>黄金买入信号看板</h1>
-      <div class="meta">四维红绿灯择时 · 实物长期持有辅助</div>
+      <h1>黄金与宏观周期看板</h1>
+      <div class="meta">择时信号与宏观趋势独立展示</div>
     </div>
     <div class="meta" id="updatedAt">数据加载中...</div>
   </header>
 
-  <!-- 综合信号横幅 -->
-  <div id="overallBanner" class="banner yellow">
-    <div>
-      <div class="banner-title" id="overallTitle">信号计算中...</div>
-      <div class="banner-sub" id="overallSub">正在读取最新行情与技术指标</div>
-    </div>
-    <div class="banner-counts" id="overallCounts"></div>
+  <div class="main-tabs">
+    <button class="tab-btn active" id="tabBtnGold" onclick="switchMainTab('gold')">📊 黄金买入信号</button>
+    <button class="tab-btn" id="tabBtnMacro" onclick="switchMainTab('macro')">🌍 中美宏观周期</button>
   </div>
 
-  <!-- 核心行情条 -->
-  <div class="kpi-strip">
-    <div class="kpi">
-      <div class="kpi-label">上海金 Au99.99</div>
-      <div class="kpi-val" id="kpiSge">--</div>
-      <div class="kpi-sub">元/克</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">国际现货金折合</div>
-      <div class="kpi-val" id="kpiIntl">--</div>
-      <div class="kpi-sub" id="kpiLbmaSub">--</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">1.5x 安全买点线</div>
-      <div class="kpi-val" id="kpiBuyLine">--</div>
-      <div class="kpi-sub" id="kpiAiscSub">AISC --</div>
-    </div>
-  </div>
-
-  <!-- 四维信号卡片 -->
-  <div class="grid-2">
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">1. AISC 估值倍数（长期贵不贵）</span>
-        <span class="pill gray" id="sigAiscPill">--</span>
-      </div>
-      <div class="card-metric" id="sigAiscVal">--</div>
-      <div class="card-detail" id="sigAiscDetail">绿 ≤1.5x · 黄 1.5x~1.8x · 红 &gt;1.8x</div>
-      <div class="card-note" id="sigAiscNote">--</div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">2. 国内金价溢价（防当冤大头）</span>
-        <span class="pill gray" id="sigPremPill">--</span>
-      </div>
-      <div class="card-metric" id="sigPremVal">--</div>
-      <div class="card-detail" id="sigPremDetail">绿 ≤+3元 · 黄 +3~+10元 · 红 &gt;+10元</div>
-      <div class="card-note" id="sigPremNote">--</div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">3. 半年线/年线乖离（中期位置）</span>
-        <span class="pill gray" id="sigMaPill">--</span>
-      </div>
-      <div class="card-metric" id="sigMaVal">--</div>
-      <div class="card-detail" id="sigMaDetail">绿 ≤+5% · 黄 +5%~+15% · 红 &gt;+15%</div>
-      <div class="card-note" id="sigMaNote">--</div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">4. 14日 RSI（短期情绪冷热）</span>
-        <span class="pill gray" id="sigRsiPill">--</span>
-      </div>
-      <div class="card-metric" id="sigRsiVal">--</div>
-      <div class="rsi-bar-wrap"><div id="rsiBar" class="rsi-bar-fill" style="width:0%"></div></div>
-      <div class="card-detail">绿 ≤40 超卖 · 黄 40~70 正常 · 红 ≥70 超买</div>
-      <div class="card-note" id="sigRsiNote">--</div>
-    </div>
-  </div>
-
-  <!-- 走势图 -->
-  <div class="card" style="margin-bottom: 16px;">
-    <div class="section-title">
-      <span>近 120 日上海金走势 vs 买点参考线</span>
-      <span class="meta" id="chartMeta">每日收盘自动更新</span>
-    </div>
-    <div class="chart-box">
-      <canvas id="goldChart"></canvas>
-    </div>
-  </div>
-
-  <!-- 参数模拟微调 -->
-  <div class="card" style="margin-bottom: 16px;">
-    <div class="section-title">
-      <span>参数沙盒测算（仅当前页面生效）</span>
-      <button onclick="resetParams()">恢复实时数据</button>
-    </div>
-    <div class="controls">
+  <!-- 页面 1：黄金买入信号 -->
+  <div id="viewGold" class="view-panel active">
+    <div id="overallBanner" class="banner yellow">
       <div>
-        <label>全球 AISC (美元/盎司)</label>
-        <input type="number" id="inAisc" step="10" oninput="renderAll()" />
+        <div class="banner-title" id="overallTitle">信号计算中...</div>
+        <div class="banner-sub" id="overallSub">正在读取最新行情与技术指标</div>
       </div>
-      <div>
-        <label>上海金 Au99.99 (元/克)</label>
-        <input type="number" id="inSge" step="1" oninput="renderAll()" />
+      <div class="banner-counts" id="overallCounts"></div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-label">上海金 Au99.99</div>
+        <div class="kpi-val" id="kpiSge">--</div>
+        <div class="kpi-sub">元/克</div>
       </div>
-      <div>
-        <label>美元兑人民币汇率</label>
-        <input type="number" id="inFx" step="0.01" oninput="renderAll()" />
+      <div class="kpi">
+        <div class="kpi-label">国际现货金折合</div>
+        <div class="kpi-val" id="kpiIntl">--</div>
+        <div class="kpi-sub" id="kpiLbmaSub">--</div>
       </div>
+      <div class="kpi">
+        <div class="kpi-label">1.5x 安全买点线</div>
+        <div class="kpi-val" id="kpiBuyLine">--</div>
+        <div class="kpi-sub" id="kpiAiscSub">AISC --</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">1. AISC 估值倍数（长期贵不贵）</span>
+          <span class="pill gray" id="sigAiscPill">--</span>
+        </div>
+        <div class="card-metric" id="sigAiscVal">--</div>
+        <div class="card-detail">绿 ≤1.5x · 黄 1.5x~1.8x · 红 &gt;1.8x</div>
+        <div class="card-note" id="sigAiscNote">--</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">2. 国内金价溢价（防当冤大头）</span>
+          <span class="pill gray" id="sigPremPill">--</span>
+        </div>
+        <div class="card-metric" id="sigPremVal">--</div>
+        <div class="card-detail">绿 ≤+3元 · 黄 +3~+10元 · 红 &gt;+10元</div>
+        <div class="card-note" id="sigPremNote">--</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">3. 半年线/年线乖离（中期位置）</span>
+          <span class="pill gray" id="sigMaPill">--</span>
+        </div>
+        <div class="card-metric" id="sigMaVal">--</div>
+        <div class="card-detail" id="sigMaDetail">绿 ≤+5% · 黄 +5%~+15% · 红 &gt;+15%</div>
+        <div class="card-note" id="sigMaNote">--</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">4. 14日 RSI（短期情绪冷热）</span>
+          <span class="pill gray" id="sigRsiPill">--</span>
+        </div>
+        <div class="card-metric" id="sigRsiVal">--</div>
+        <div class="rsi-bar-wrap"><div id="rsiBar" class="rsi-bar-fill" style="width:0%"></div></div>
+        <div class="card-detail">绿 ≤40 超卖 · 黄 40~70 正常 · 红 ≥70 超买</div>
+        <div class="card-note" id="sigRsiNote">--</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>近 120 日上海金走势 vs 买点参考线</span>
+        <span class="meta" id="chartMeta">每日收盘自动更新</span>
+      </div>
+      <div class="chart-box"><canvas id="goldChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>参数沙盒测算（仅当前页面生效）</span>
+        <button onclick="resetParams()">恢复实时数据</button>
+      </div>
+      <div class="controls">
+        <div>
+          <label>全球 AISC (美元/盎司)</label>
+          <input type="number" id="inAisc" step="10" oninput="renderGoldView()" />
+        </div>
+        <div>
+          <label>上海金 Au99.99 (元/克)</label>
+          <input type="number" id="inSge" step="1" oninput="renderGoldView()" />
+        </div>
+        <div>
+          <label>美元兑人民币汇率</label>
+          <input type="number" id="inFx" step="0.01" oninput="renderGoldView()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>我的实物黄金台账（仅存本机浏览器）</span>
+        <div class="btn-row">
+          <button onclick="exportHoldings()">导出备份</button>
+          <button onclick="importHoldings()">导入恢复</button>
+        </div>
+      </div>
+      <div class="meta" id="ledgerSummary" style="margin-bottom: 10px;">暂无持仓记录</div>
+      <div class="ledger-form">
+        <input type="date" id="hDate" />
+        <input type="number" id="hGrams" placeholder="克数 (如 20)" step="0.01" />
+        <input type="number" id="hPrice" placeholder="买入克价 (含工费)" step="0.01" />
+        <button class="primary" onclick="addHolding()">+ 记一笔</button>
+      </div>
+      <table>
+        <thead><tr><th>日期</th><th>克数</th><th>成本价</th><th>浮盈亏</th><th>操作</th></tr></thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
     </div>
   </div>
 
-  <!-- 个人实物持仓台账 -->
-  <div class="card">
-    <div class="section-title">
-      <span>我的实物黄金台账（仅存本机浏览器）</span>
+  <!-- 页面 2：中美宏观周期 -->
+  <div id="viewMacro" class="view-panel">
+    <div class="macro-toolbar">
       <div class="btn-row">
-        <button onclick="exportHoldings()">导出备份</button>
-        <button onclick="importHoldings()">导入恢复</button>
+        <button id="btnRegionUS" class="seg-active" onclick="setMacroRegion('us')">🇺🇸 美国宏观（定国际金价）</button>
+        <button id="btnRegionCN" onclick="setMacroRegion('cn')">🇨🇳 中国宏观（定汇率与内需）</button>
+      </div>
+      <div class="btn-row">
+        <button id="btnRange36" onclick="setMacroRange(36)">近 3 年</button>
+        <button id="btnRange60" onclick="setMacroRange(60)">近 5 年</button>
+        <button id="btnRange120" class="seg-active" onclick="setMacroRange(120)">近 10 年</button>
       </div>
     </div>
-    <div class="meta" id="ledgerSummary" style="margin-bottom: 10px;">暂无持仓记录</div>
-    <div class="ledger-form">
-      <input type="date" id="hDate" />
-      <input type="number" id="hGrams" placeholder="克数 (如 20)" step="0.01" />
-      <input type="number" id="hPrice" placeholder="买入克价 (含工费)" step="0.01" />
-      <button class="primary" onclick="addHolding()">+ 记一笔</button>
+
+    <div id="macroRegimeCard" class="banner yellow">
+      <div>
+        <div class="banner-title" id="macroRegimeTitle">宏观数据加载中...</div>
+        <div class="banner-sub" id="macroRegimeSub">请先运行一次 GitHub Actions 脚本以拉取近 10 年中美月度数据</div>
+      </div>
+      <div class="meta" id="macroLatestMonth">--</div>
     </div>
-    <table>
-      <thead>
-        <tr><th>日期</th><th>克数</th><th>成本价</th><th>浮盈亏</th><th>操作</th></tr>
-      </thead>
-      <tbody id="ledgerBody"></tbody>
-    </table>
+
+    <div class="kpi-strip-4" id="macroKpiGrid"></div>
+
+    <div class="card">
+      <div class="section-title">
+        <span id="macroChartTitle">近 10 年宏观指标趋势与金价拟合</span>
+        <div class="btn-row" id="macroMetricChecks"></div>
+      </div>
+      <div class="chart-box-tall"><canvas id="macroChart"></canvas></div>
+      <div class="corr-bar" id="macroCorrBar"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>如何用宏观趋势佐证避险资产买点</span></div>
+      <div style="font-size: 13px; color: var(--muted); display: grid; gap: 6px;">
+        <div>• <b style="color:var(--text)">美国 M2 同比抬头 + CPI 黏性/反弹</b>：法币购买力稀释加速，属于黄金长期大顺风期，回调即机会。</div>
+        <div>• <b style="color:var(--text)">美国 PPI 领先 CPI 拐头</b>：PPI 往往比 CPI 早 1–2 个月见底或见顶，可提前观察通胀再起信号。</div>
+        <div>• <b style="color:var(--text)">中国 M1-M2 剪刀差持续为负 + CPI/PPI 偏弱</b>：说明广义货币多但实体投资意愿低，国内资金更偏向存款和黄金等避险保值资产。</div>
+        <div>• <b style="color:var(--text)">拟合用法</b>：勾选右上角「叠加上海金月线」，把周期拉到 10 年，观察历次货币扩张或通胀拐点与金价主升浪的领先/滞后关系。</div>
+      </div>
+    </div>
   </div>
 
   <script>
     const STORAGE_KEY = "gold_tracker_holdings_v1";
     let rawData = null;
-    let chartInstance = null;
+    let goldChartInstance = null;
+    let macroChartInstance = null;
+
+    let macroRegion = "us";
+    let macroRange = 120;
+    let macroSelection = {
+      us: { cpi: true, ppi: false, m2: true, gold: true },
+      cn: { cpi: true, ppi: false, m2: true, m1_m2: true, gold: true }
+    };
 
     const pillText = { green: "🟢 适合买", yellow: "🟡 观望", red: "🔴 偏贵/过热", gray: "待更新" };
 
@@ -343,10 +437,19 @@
         const res = await fetch("./data.json?t=" + Date.now());
         rawData = await res.json();
         resetParams();
+        renderMacroView();
       } catch (e) {
         document.getElementById("overallTitle").textContent = "数据读取失败";
-        document.getElementById("overallSub").textContent = "请检查 data.json 是否存在：" + e.message;
+        document.getElementById("overallSub").textContent = e.message;
       }
+    }
+
+    function switchMainTab(tab) {
+      document.getElementById("tabBtnGold").classList.toggle("active", tab === "gold");
+      document.getElementById("tabBtnMacro").classList.toggle("active", tab === "macro");
+      document.getElementById("viewGold").classList.toggle("active", tab === "gold");
+      document.getElementById("viewMacro").classList.toggle("active", tab === "macro");
+      if (tab === "macro") renderMacroView();
     }
 
     function resetParams() {
@@ -355,7 +458,7 @@
       document.getElementById("inAisc").value = l.aisc_usd ?? 1930;
       document.getElementById("inSge").value = l.sge_rmb ?? 620;
       document.getElementById("inFx").value = l.usd_cny ?? 7.2;
-      renderAll();
+      renderGoldView();
     }
 
     function setSignal(prefix, level, valText, noteText) {
@@ -366,7 +469,7 @@
       document.getElementById(prefix + "Note").textContent = noteText;
     }
 
-    function renderAll() {
+    function renderGoldView() {
       if (!rawData) return;
       const l = rawData.latest || {};
       const tech = rawData.technicals || null;
@@ -390,75 +493,57 @@
       document.getElementById("kpiAiscSub").textContent = `AISC $${aiscUsd} (${aiscQ}) ≈ ¥${aiscRmb.toFixed(1)}/克`;
 
       const levels = [];
-
-      // 1. AISC 倍数
       const ratio = sge / aiscRmb;
-      let lv1 = ratio <= 1.5 ? "green" : ratio <= 1.8 ? "yellow" : "red";
-      const note1 = lv1 === "green"
-        ? `当前低于 1.5x 长期买点线（¥${buyLine.toFixed(1)}），安全边际较足。`
-        : lv1 === "yellow"
-        ? `高于 1.5x 买点线约 ¥${(sge - buyLine).toFixed(1)}/克，属中性估值，可小额分批。`
-        : `明显高于 1.8x，长期估值偏贵，重仓追高性价比不高。`;
-      setSignal("sigAisc", lv1, ratio.toFixed(2) + "x", note1);
+      const lv1 = ratio <= 1.5 ? "green" : ratio <= 1.8 ? "yellow" : "red";
+      setSignal("sigAisc", lv1, ratio.toFixed(2) + "x",
+        lv1 === "green" ? `低于 1.5x 买点线（¥${buyLine.toFixed(1)}），长期安全边际足。`
+        : lv1 === "yellow" ? `高于 1.5x 买点线 ¥${(sge - buyLine).toFixed(1)}/克，属中性估值。`
+        : `明显高于 1.8x，长期估值偏贵，不适合重仓追高。`);
       levels.push(lv1);
 
-      // 2. 国内金价溢价
       if (intlRmb > 0) {
         const prem = sge - intlRmb;
-        let lv2 = prem <= 3 ? "green" : prem <= 10 ? "yellow" : "red";
-        const sign = prem >= 0 ? "+" : "";
-        const note2 = lv2 === "green"
-          ? `国内几乎无溢价（甚至贴水），此时买国内实物金不吃情绪亏。`
-          : lv2 === "yellow"
-          ? `国内比国际金贵了 ${prem.toFixed(1)} 元/克，属正常小幅溢价。`
-          : `国内溢价高达 ${prem.toFixed(1)} 元/克，情绪偏热，买银行金条容易多花冤枉钱。`;
-        setSignal("sigPrem", lv2, `${sign}${prem.toFixed(2)} 元/克`, note2);
+        const lv2 = prem <= 3 ? "green" : prem <= 10 ? "yellow" : "red";
+        setSignal("sigPrem", lv2, `${prem >= 0 ? "+" : ""}${prem.toFixed(2)} 元/克`,
+          lv2 === "green" ? "国内几乎无溢价（或贴水），买国内实物金不吃情绪亏。"
+          : lv2 === "yellow" ? `国内比国际金贵 ${prem.toFixed(1)} 元/克，属正常小幅溢价。`
+          : `国内溢价达 ${prem.toFixed(1)} 元/克，情绪过热，容易多花冤枉钱。`);
         levels.push(lv2);
       } else {
-        setSignal("sigPrem", "gray", "--", "缺少国际金价数据，暂无法计算溢价。");
+        setSignal("sigPrem", "gray", "--", "缺少国际金价数据。");
       }
 
-      // 3. 均线乖离
       if (tech && tech.ma120) {
         const bias120 = ((sge - tech.ma120) / tech.ma120) * 100;
-        const bias200 = tech.ma200 ? ((sge - tech.ma200) / tech.ma200) * 100 : null;
-        let lv3 = bias120 <= 5 ? "green" : bias120 <= 15 ? "yellow" : "red";
-        document.getElementById("sigMaDetail").textContent =
-          `半年线(120日) ¥${tech.ma120} · 年线(200日) ¥${tech.ma200 || "--"}`;
-        const note3 = lv3 === "green"
-          ? `价格贴近或低于半年线，中期没有透支涨幅，位置比较舒服。`
-          : lv3 === "yellow"
-          ? `高于半年线 ${bias120.toFixed(1)}%${bias200 !== null ? `（年线 ${bias200.toFixed(1)}%）` : ""}，趋势偏强，注意控制单次仓位。`
-          : `偏离半年线超过 15%，短期涨幅过快，容易出现技术性回踩。`;
-        setSignal("sigMa", lv3, (bias120 >= 0 ? "+" : "") + bias120.toFixed(1) + "%", note3);
+        const lv3 = bias120 <= 5 ? "green" : bias120 <= 15 ? "yellow" : "red";
+        document.getElementById("sigMaDetail").textContent = `半年线(120日) ¥${tech.ma120} · 年线(200日) ¥${tech.ma200 || "--"}`;
+        setSignal("sigMa", lv3, `${bias120 >= 0 ? "+" : ""}${bias120.toFixed(1)}%`,
+          lv3 === "green" ? "贴近或低于半年线，中期位置舒服。"
+          : lv3 === "yellow" ? `高于半年线 ${bias120.toFixed(1)}%，趋势偏强，控制单次仓位。`
+          : "偏离半年线超 15%，短期涨幅过快，防技术性回踩。");
         levels.push(lv3);
       } else {
-        setSignal("sigMa", "gray", "待首次抓取", "请去 GitHub Actions 手动运行一次脚本以拉取历史 K 线。");
+        setSignal("sigMa", "gray", "待更新", "请先运行一次 Actions 脚本。");
       }
 
-      // 4. RSI 14
       if (tech && tech.rsi14 !== null && tech.rsi14 !== undefined) {
         const rsi = tech.rsi14;
-        let lv4 = rsi <= 40 ? "green" : rsi < 70 ? "yellow" : "red";
+        const lv4 = rsi <= 40 ? "green" : rsi < 70 ? "yellow" : "red";
         const bar = document.getElementById("rsiBar");
         bar.style.width = Math.min(100, Math.max(0, rsi)) + "%";
         bar.style.background = lv4 === "green" ? "var(--green)" : lv4 === "yellow" ? "var(--yellow)" : "var(--red)";
-        const note4 = lv4 === "green"
-          ? `短期情绪偏冷（超卖区），往往是较好的逢低分批捡筹码窗口。`
-          : lv4 === "yellow"
-          ? `短期情绪正常震荡，既无恐慌超跌也无极端过热。`
-          : `短期严重超买（≥70），追高极易买在短期波段顶点，建议等降温。`;
-        setSignal("sigRsi", lv4, rsi.toFixed(1), note4);
+        setSignal("sigRsi", lv4, rsi.toFixed(1),
+          lv4 === "green" ? "短期超卖偏冷，适合逢低分批捡筹码。"
+          : lv4 === "yellow" ? "短期情绪正常震荡。"
+          : "短期严重超买（≥70），追高易买在波段顶点。");
         levels.push(lv4);
       } else {
-        setSignal("sigRsi", "gray", "待首次抓取", "运行一次自动更新脚本后，将自动计算 14 日 RSI。");
+        setSignal("sigRsi", "gray", "待更新", "请先运行一次 Actions 脚本。");
       }
 
-      // 综合信号横幅
       const g = levels.filter(x => x === "green").length;
       const y = levels.filter(x => x === "yellow").length;
       const r = levels.filter(x => x === "red").length;
-
       const banner = document.getElementById("overallBanner");
       const title = document.getElementById("overallTitle");
       const sub = document.getElementById("overallSub");
@@ -466,79 +551,44 @@
       if (r >= 2) {
         banner.className = "banner red";
         title.textContent = "🔴 过热冷却区 · 管住手别追高";
-        sub.textContent = "多项指标亮红灯（偏贵或情绪过热），今天直接关掉页面，耐心等回踩。";
+        sub.textContent = "多项指标亮红灯，今天直接关掉页面，耐心等回踩。";
       } else if (g >= 3 && r === 0) {
         banner.className = "banner green";
         title.textContent = "🟢 强买入区 · 适合分批加仓";
-        sub.textContent = "估值、溢价与技术面共振偏低，适合按计划买入实物金条。";
+        sub.textContent = "估值、溢价与技术面共振偏低，适合按计划买入。";
       } else if (g >= 2 && r === 0) {
         banner.className = "banner green";
         title.textContent = "🟢 偏多买点区 · 可小批介入";
-        sub.textContent = "整体没有过热风险且已有多个维度进入舒适区，可按定投节奏买入。";
+        sub.textContent = "整体无过热风险且已有多个维度进入舒适区。";
       } else {
         banner.className = "banner yellow";
         title.textContent = "🟡 常规观察区 · 不急于重仓";
-        sub.textContent = "既不算黄金坑也不算极端泡沫，有闲钱可极小额试探，否则继续等绿灯增多。";
+        sub.textContent = "既不算黄金坑也不算极端泡沫，可极小额试探或继续等。";
       }
-
       document.getElementById("overallCounts").innerHTML =
-        `<span class="pill green">${g} 绿</span>` +
-        `<span class="pill yellow">${y} 黄</span>` +
-        `<span class="pill red">${r} 红</span>`;
+        `<span class="pill green">${g} 绿</span><span class="pill yellow">${y} 黄</span><span class="pill red">${r} 红</span>`;
 
-      renderChart(buyLine, tech ? tech.ma120 : null);
+      renderGoldChart(buyLine, tech ? tech.ma120 : null);
       renderLedger(sge);
     }
 
-    function renderChart(buyLine, ma120) {
+    function renderGoldChart(buyLine, ma120) {
       const hist = rawData.history_daily || [];
       const ctx = document.getElementById("goldChart");
-      if (!hist.length || typeof Chart === "undefined") {
-        document.getElementById("chartMeta").textContent = "运行一次脚本后显示 120 日走势";
-        return;
-      }
+      if (!hist.length || typeof Chart === "undefined") return;
       document.getElementById("chartMeta").textContent = `${hist[0].date} 至 ${hist[hist.length - 1].date}`;
       const labels = hist.map(d => d.date.slice(5));
-      const prices = hist.map(d => d.close);
-
       const datasets = [
-        {
-          label: "上海金 Au99.99",
-          data: prices,
-          borderColor: "#f0b90b",
-          backgroundColor: "rgba(240,185,11,0.08)",
-          borderWidth: 2,
-          pointRadius: 0,
-          fill: true,
-          tension: 0.2
-        },
-        {
-          label: "1.5x AISC 买点线",
-          data: labels.map(() => Number(buyLine.toFixed(2))),
-          borderColor: "#2ea043",
-          borderDash: [6, 4],
-          borderWidth: 1.5,
-          pointRadius: 0
-        }
+        { label: "上海金 Au99.99", data: hist.map(d => d.close), borderColor: "#f0b90b", backgroundColor: "rgba(240,185,11,0.08)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.2 },
+        { label: "1.5x AISC 买点线", data: labels.map(() => Number(buyLine.toFixed(2))), borderColor: "#2ea043", borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 }
       ];
-      if (ma120) {
-        datasets.push({
-          label: "120日半年线",
-          data: labels.map(() => ma120),
-          borderColor: "#58a6ff",
-          borderDash: [3, 3],
-          borderWidth: 1.5,
-          pointRadius: 0
-        });
-      }
-
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
+      if (ma120) datasets.push({ label: "120日半年线", data: labels.map(() => ma120), borderColor: "#58a6ff", borderDash: [3, 3], borderWidth: 1.5, pointRadius: 0 });
+      if (goldChartInstance) goldChartInstance.destroy();
+      goldChartInstance = new Chart(ctx, {
         type: "line",
         data: { labels, datasets },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
+          responsive: true, maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
           plugins: { legend: { labels: { color: "#8b949e", boxWidth: 12, font: { size: 11 } } } },
           scales: {
@@ -549,13 +599,219 @@
       });
     }
 
-    // Ledger
+    function setMacroRegion(reg) {
+      macroRegion = reg;
+      document.getElementById("btnRegionUS").classList.toggle("seg-active", reg === "us");
+      document.getElementById("btnRegionCN").classList.toggle("seg-active", reg === "cn");
+      renderMacroView();
+    }
+
+    function setMacroRange(months) {
+      macroRange = months;
+      [36, 60, 120].forEach(m => {
+        document.getElementById("btnRange" + m).classList.toggle("seg-active", m === months);
+      });
+      renderMacroView();
+    }
+
+    function toggleMacroMetric(key) {
+      macroSelection[macroRegion][key] = !macroSelection[macroRegion][key];
+      renderMacroView();
+    }
+
+    function getLatestPair(series, key) {
+      const valid = series.filter(d => d[key] !== null && d[key] !== undefined);
+      if (!valid.length) return { curr: null, prev: null, ym: "--" };
+      const curr = valid[valid.length - 1];
+      const prev = valid.length >= 2 ? valid[valid.length - 2] : null;
+      return { curr: curr[key], prev: prev ? prev[key] : null, ym: curr.ym };
+    }
+
+    function calcPearson(xs, ys) {
+      const pairs = [];
+      for (let i = 0; i < xs.length; i++) {
+        if (xs[i] !== null && xs[i] !== undefined && ys[i] !== null && ys[i] !== undefined) {
+          pairs.push([xs[i], ys[i]]);
+        }
+      }
+      if (pairs.length < 6) return null;
+      const n = pairs.length;
+      const meanX = pairs.reduce((s, p) => s + p[0], 0) / n;
+      const meanY = pairs.reduce((s, p) => s + p[1], 0) / n;
+      let num = 0, denX = 0, denY = 0;
+      for (const [x, y] of pairs) {
+        const dx = x - meanX, dy = y - meanY;
+        num += dx * dy; denX += dx * dx; denY += dy * dy;
+      }
+      if (!denX || !denY) return null;
+      return num / Math.sqrt(denX * denY);
+    }
+
+    function renderMacroView() {
+      const macro = rawData && rawData.macro;
+      const fullSeries = macro ? (macro[macroRegion] || []) : [];
+      if (!fullSeries.length) {
+        document.getElementById("macroRegimeTitle").textContent = "尚无宏观周期数据";
+        document.getElementById("macroRegimeSub").textContent = "替换脚本后，请去 GitHub Actions 手动运行一次 Update Gold & FX Data。";
+        return;
+      }
+
+      const series = fullSeries.slice(-macroRange);
+      const isUS = macroRegion === "us";
+      const metricsMeta = isUS
+        ? [
+            { key: "cpi", name: "美国 CPI 同比", color: "#f85149" },
+            { key: "ppi", name: "美国 PPI 同比", color: "#d29922" },
+            { key: "m2",  name: "美国 M2 同比",  color: "#58a6ff" }
+          ]
+        : [
+            { key: "cpi",   name: "中国 CPI 同比", color: "#f85149" },
+            { key: "ppi",   name: "中国 PPI 同比", color: "#d29922" },
+            { key: "m2",    name: "中国 M2 同比",  color: "#58a6ff" },
+            { key: "m1_m2", name: "M1-M2 剪刀差",  color: "#bc8cff" }
+          ];
+
+      const kpiHtml = metricsMeta.map(m => {
+        const { curr, prev, ym } = getLatestPair(fullSeries, m.key);
+        const diff = (curr !== null && prev !== null) ? (curr - prev) : null;
+        const arrow = diff === null ? "" : diff > 0 ? `↑ +${diff.toFixed(2)}%` : diff < 0 ? `↓ ${diff.toFixed(2)}%` : "→ 持平";
+        const diffColor = diff > 0 ? "#ff7b72" : diff < 0 ? "#56d364" : "#8b949e";
+        return `<div class="kpi">
+          <div class="kpi-label">${m.name}</div>
+          <div class="kpi-val" style="color:${m.color}">${curr !== null ? curr.toFixed(2) + "%" : "--"}</div>
+          <div class="kpi-sub">${ym} <span style="color:${diffColor};margin-left:4px;">${arrow}</span></div>
+        </div>`;
+      }).join("");
+      document.getElementById("macroKpiGrid").innerHTML = kpiHtml;
+
+      const latestCpi = getLatestPair(fullSeries, "cpi").curr;
+      const latestPpi = getLatestPair(fullSeries, "ppi").curr;
+      const latestM2  = getLatestPair(fullSeries, "m2").curr;
+      const latestSpread = !isUS ? getLatestPair(fullSeries, "m1_m2").curr : null;
+      const regimeCard = document.getElementById("macroRegimeCard");
+      const rTitle = document.getElementById("macroRegimeTitle");
+      const rSub = document.getElementById("macroRegimeSub");
+      document.getElementById("macroLatestMonth").textContent = `最新周期：${series[series.length - 1].ym}`;
+
+      if (isUS) {
+        if (latestCpi >= 2.8 && latestM2 >= 3.5) {
+          regimeCard.className = "banner green";
+          rTitle.textContent = "🟢 美国：货币重回扩张 + 通胀黏性（利好避险资产）";
+          rSub.textContent = `美国 CPI (${latestCpi}%) 高于 2% 目标且 M2 同比 (${latestM2}%) 扩张，美元购买力长期稀释，支撑黄金中枢。`;
+        } else if (latestM2 < 0) {
+          regimeCard.className = "banner red";
+          rTitle.textContent = "🔴 美国：广义货币收缩期（流动性逆风）";
+          rSub.textContent = `美国 M2 同比为负 (${latestM2}%)，紧缩周期通常对风险与贵金属流动性形成压制。`;
+        } else {
+          regimeCard.className = "banner yellow";
+          rTitle.textContent = "🟡 美国：温和通胀与常态增长期（中性背景）";
+          rSub.textContent = `CPI (${latestCpi ?? "--"}%)、PPI (${latestPpi ?? "--"}%)、M2 (${latestM2 ?? "--"}%) 处于常规区间，黄金更多受地缘与估值节奏驱动。`;
+        }
+      } else {
+        if ((latestCpi !== null && latestCpi <= 1.0) && (latestSpread !== null && latestSpread <= -3.0)) {
+          regimeCard.className = "banner green";
+          rTitle.textContent = "🟢 中国：低通胀 + 货币沉淀（国内避险配置需求偏强）";
+          rSub.textContent = `CPI (${latestCpi}%) 偏低且 M1-M2 剪刀差 (${latestSpread}%) 为负，资金沉淀在定期/保值端，国内实物金配置逻辑顺畅。`;
+        } else if (latestSpread !== null && latestSpread > 0) {
+          regimeCard.className = "banner yellow";
+          rTitle.textContent = "🟡 中国：资金活化回升期（风险资产吸引力上升）";
+          rSub.textContent = `M1-M2 剪刀差转正 (${latestSpread}%)，企业与居民活期资金活跃，资金可能部分分流向权益与实体。`;
+        } else {
+          regimeCard.className = "banner yellow";
+          rTitle.textContent = "🟡 中国：温和修复与稳健货币期（中性背景）";
+          rSub.textContent = `CPI (${latestCpi ?? "--"}%)、PPI (${latestPpi ?? "--"}%)、M2 (${latestM2 ?? "--"}%) 保持平稳，结合黄金信号页分批布局即可。`;
+        }
+      }
+
+      const sel = macroSelection[macroRegion];
+      const checksHtml = metricsMeta.map(m => `
+        <label class="check-pill">
+          <input type="checkbox" ${sel[m.key] ? "checked" : ""} onchange="toggleMacroMetric('${m.key}')" />
+          <span style="color:${m.color}">${m.name.replace(/^美国 |^中国 /, "")}</span>
+        </label>
+      `).join("") + `
+        <label class="check-pill" style="border-color:var(--gold);">
+          <input type="checkbox" ${sel.gold ? "checked" : ""} onchange="toggleMacroMetric('gold')" />
+          <span style="color:var(--gold)">叠加上海金月线</span>
+        </label>`;
+      document.getElementById("macroMetricChecks").innerHTML = checksHtml;
+      document.getElementById("macroChartTitle").textContent =
+        `${isUS ? "美国" : "中国"}近 ${Math.round(series.length / 12)} 年宏观趋势（${series[0].ym} ~ ${series[series.length - 1].ym}）`;
+
+      const labels = series.map(d => d.ym);
+      const datasets = [];
+      metricsMeta.forEach(m => {
+        if (!sel[m.key]) return;
+        datasets.push({
+          label: m.name + " (%)",
+          data: series.map(d => d[m.key]),
+          borderColor: m.color,
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.25,
+          yAxisID: "y"
+        });
+      });
+      if (sel.gold) {
+        datasets.push({
+          label: "上海金月收盘 (元/克·右轴)",
+          data: series.map(d => d.gold),
+          borderColor: "#f0b90b",
+          backgroundColor: "rgba(240,185,11,0.06)",
+          borderDash: [5, 4],
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: true,
+          tension: 0.2,
+          yAxisID: "y1"
+        });
+      }
+
+      if (macroChartInstance) macroChartInstance.destroy();
+      macroChartInstance = new Chart(document.getElementById("macroChart"), {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: "#8b949e", boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: "#8b949e", maxTicksLimit: 8 }, grid: { display: false } },
+            y: {
+              type: "linear", position: "left",
+              title: { display: true, text: "同比 / 剪刀差 (%)", color: "#8b949e", font: { size: 11 } },
+              ticks: { color: "#8b949e", callback: v => v + "%" },
+              grid: { color: "#21262d" }
+            },
+            y1: {
+              type: "linear", position: "right",
+              display: sel.gold,
+              title: { display: true, text: "上海金 (元/克)", color: "#f0b90b", font: { size: 11 } },
+              ticks: { color: "#f0b90b" },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+
+      const goldArr = series.map(d => d.gold);
+      const corrHtml = metricsMeta.map(m => {
+        const r = calcPearson(series.map(d => d[m.key]), goldArr);
+        if (r === null) return "";
+        const label = Math.abs(r) >= 0.6 ? (r > 0 ? "强正相关" : "强负相关")
+          : Math.abs(r) >= 0.3 ? (r > 0 ? "中度正相关" : "中度负相关") : "弱相关";
+        return `<span class="corr-item">${m.name.replace(/^美国 |^中国 /, "")} vs 金价相关系数: <b>${r >= 0 ? "+" : ""}${r.toFixed(2)}</b> (${label})</span>`;
+      }).join("");
+      document.getElementById("macroCorrBar").innerHTML = corrHtml || "暂无足够重叠数据计算相关系数";
+    }
+
     function getHoldings() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
     }
     function saveHoldings(list) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      renderAll();
+      renderGoldView();
     }
     function addHolding() {
       const date = document.getElementById("hDate").value;
@@ -568,9 +824,7 @@
       document.getElementById("hPrice").value = "";
       saveHoldings(list);
     }
-    function delHolding(id) {
-      saveHoldings(getHoldings().filter(x => x.id !== id));
-    }
+    function delHolding(id) { saveHoldings(getHoldings().filter(x => x.id !== id)); }
     function renderLedger(currPrice) {
       const list = getHoldings();
       const tbody = document.getElementById("ledgerBody");
@@ -581,15 +835,11 @@
       }
       let totalG = 0, totalCost = 0;
       tbody.innerHTML = list.map(item => {
-        totalG += item.grams;
-        totalCost += item.grams * item.price;
+        totalG += item.grams; totalCost += item.grams * item.price;
         const pnl = (currPrice - item.price) * item.grams;
-        const cls = pnl >= 0 ? "text-green" : "text-red";
         return `<tr>
-          <td>${item.date}</td>
-          <td>${item.grams}g</td>
-          <td>¥${item.price.toFixed(2)}</td>
-          <td class="${cls}">${pnl >= 0 ? "+" : ""}¥${pnl.toFixed(0)}</td>
+          <td>${item.date}</td><td>${item.grams}g</td><td>¥${item.price.toFixed(2)}</td>
+          <td class="${pnl >= 0 ? "text-green" : "text-red"}">${pnl >= 0 ? "+" : ""}¥${pnl.toFixed(0)}</td>
           <td><button onclick="delHolding(${item.id})" style="padding:2px 6px;font-size:11px;">删</button></td>
         </tr>`;
       }).join("");
@@ -602,7 +852,7 @@
     function exportHoldings() {
       const txt = JSON.stringify(getHoldings());
       navigator.clipboard?.writeText(txt).then(
-        () => alert("已复制备份文本到剪贴板，可粘贴到备忘录保存。"),
+        () => alert("已复制备份文本到剪贴板。"),
         () => prompt("请手动复制下方备份文本：", txt)
       );
     }
@@ -614,7 +864,7 @@
         if (!Array.isArray(parsed)) throw new Error();
         saveHoldings(parsed);
         alert("恢复成功！");
-      } catch { alert("备份格式不对，请检查是否复制完整。"); }
+      } catch { alert("备份格式不对。"); }
     }
 
     init();
