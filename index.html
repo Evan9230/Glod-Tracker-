@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>黄金买入信号 & 中美宏观周期</title>
+  <title>黄金信号 · 中美宏观 · Coast FIRE</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -29,7 +29,7 @@
       color: var(--text);
       line-height: 1.5;
       padding: 16px;
-      max-width: 980px;
+      max-width: 1020px;
       margin: 0 auto;
     }
     header {
@@ -45,8 +45,8 @@
 
     .main-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
       background: var(--card);
       padding: 5px;
       border-radius: 12px;
@@ -57,12 +57,13 @@
       background: transparent;
       border: none;
       color: var(--muted);
-      padding: 10px 12px;
+      padding: 10px 6px;
       border-radius: 8px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s;
+      white-space: nowrap;
     }
     .tab-btn.active {
       background: #21262d;
@@ -86,19 +87,21 @@
     .banner.green { background: var(--green-bg); border-color: var(--green); }
     .banner.yellow { background: var(--yellow-bg); border-color: var(--yellow); }
     .banner.red { background: var(--red-bg); border-color: var(--red); }
-    .banner-title { font-size: 20px; font-weight: 800; }
+    .banner-title { font-size: 18px; font-weight: 800; }
     .banner-sub { font-size: 13px; color: var(--text); opacity: 0.9; margin-top: 4px; }
-    .banner-counts { display: flex; gap: 8px; }
+    .banner-counts { display: flex; gap: 8px; flex-wrap: wrap; }
     .pill {
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       display: inline-block;
+      white-space: nowrap;
     }
     .pill.green { background: var(--green-bg); color: #56d364; border: 1px solid var(--green); }
     .pill.yellow { background: var(--yellow-bg); color: #e3b341; border: 1px solid var(--yellow); }
     .pill.red { background: var(--red-bg); color: #ff7b72; border: 1px solid var(--red); }
+    .pill.blue { background: rgba(88,166,255,0.14); color: #58a6ff; border: 1px solid var(--blue); }
     .pill.gray { background: #21262d; color: var(--muted); border: 1px solid var(--border); }
 
     .kpi-strip {
@@ -133,6 +136,7 @@
       .grid-2 { grid-template-columns: 1fr; }
       .kpi-strip-4 { grid-template-columns: repeat(2, 1fr); }
       .kpi-val { font-size: 16px; }
+      .tab-btn { font-size: 12px; padding: 9px 4px; }
     }
     .card {
       background: var(--card);
@@ -153,8 +157,32 @@
     .card-detail { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
     .card-note { font-size: 13px; padding-top: 8px; border-top: 1px dashed var(--border); }
 
-    .rsi-bar-wrap { height: 6px; background: #21262d; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+    .rsi-bar-wrap { height: 8px; background: #21262d; border-radius: 99px; overflow: hidden; margin: 8px 0; }
     .rsi-bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+
+    .alloc-bar {
+      display: flex;
+      height: 12px;
+      border-radius: 99px;
+      overflow: hidden;
+      background: #21262d;
+      margin: 10px 0 8px;
+    }
+    .alloc-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .alloc-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
 
     .section-title {
       font-size: 15px;
@@ -172,7 +200,7 @@
     .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     @media (max-width: 640px) { .controls { grid-template-columns: 1fr; } }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input[type="number"], input[type="date"] {
+    input[type="number"], input[type="date"], input[type="text"], select {
       width: 100%;
       background: #0d1117;
       border: 1px solid var(--border);
@@ -185,12 +213,14 @@
       background: #21262d;
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 7px 12px;
+      padding: 6px 11px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
     }
     button.primary { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 700; }
+    button.btn-green { background: var(--green-bg); color: #56d364; border-color: var(--green); font-weight: 600; }
+    button.btn-blue { background: rgba(88,166,255,0.14); color: #58a6ff; border-color: #58a6ff; font-weight: 600; }
     button.seg-active { background: var(--blue); color: #000; border-color: var(--blue); font-weight: 700; }
     .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
@@ -228,26 +258,44 @@
     .corr-item b { color: var(--text); }
 
     .ledger-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; margin-bottom: 12px; }
-    @media (max-width: 640px) { .ledger-form { grid-template-columns: 1fr 1fr; } }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .pool-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin: 12px 0; }
+    .pos-form { display: grid; grid-template-columns: 1fr 1.2fr 1fr 1fr 1fr auto; gap: 8px; margin: 12px 0; }
+    @media (max-width: 720px) {
+      .ledger-form { grid-template-columns: 1fr 1fr; }
+      .pool-form { grid-template-columns: 1fr; }
+      .pos-form { grid-template-columns: 1fr 1fr; }
+    }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 520px; }
     th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+    .sub-tag { font-size: 10.5px; color: var(--muted); display: block; }
     .text-green { color: #56d364; }
     .text-red { color: #ff7b72; }
+    .text-gold { color: var(--gold); }
+    .bullet-dots { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    .dot {
+      width: 24px; height: 24px; border-radius: 6px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; border: 1px solid var(--border); background: #0d1117; color: var(--muted);
+    }
+    .dot.used-base { background: rgba(88,166,255,0.2); border-color: var(--blue); color: var(--blue); }
+    .dot.used-dip { background: var(--green-bg); border-color: var(--green); color: #56d364; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>黄金与宏观周期看板</h1>
-      <div class="meta">择时信号与宏观趋势独立展示</div>
+      <h1>个人资产与择时看板</h1>
+      <div class="meta">黄金红绿灯 · 中美宏观 · Coast FIRE 持仓与吃息池</div>
     </div>
     <div class="meta" id="updatedAt">数据加载中...</div>
   </header>
 
   <div class="main-tabs">
-    <button class="tab-btn active" id="tabBtnGold" onclick="switchMainTab('gold')">📊 黄金买入信号</button>
-    <button class="tab-btn" id="tabBtnMacro" onclick="switchMainTab('macro')">🌍 中美宏观周期</button>
+    <button class="tab-btn active" id="tabBtnGold" onclick="switchMainTab('gold')">📊 黄金信号</button>
+    <button class="tab-btn" id="tabBtnMacro" onclick="switchMainTab('macro')">🌍 中美宏观</button>
+    <button class="tab-btn" id="tabBtnFire" onclick="switchMainTab('fire')">🔥 Coast FIRE</button>
   </div>
 
   <!-- 页面 1：黄金买入信号 -->
@@ -365,10 +413,12 @@
         <input type="number" id="hPrice" placeholder="买入克价 (含工费)" step="0.01" />
         <button class="primary" onclick="addHolding()">+ 记一笔</button>
       </div>
-      <table>
-        <thead><tr><th>日期</th><th>克数</th><th>成本价</th><th>浮盈亏</th><th>操作</th></tr></thead>
-        <tbody id="ledgerBody"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>日期</th><th>克数</th><th>成本价</th><th>浮盈亏</th><th>操作</th></tr></thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -416,14 +466,228 @@
     </div>
   </div>
 
+  <!-- 页面 3：Coast FIRE 看板 -->
+  <div id="viewFire" class="view-panel">
+    <!-- 3.1 515100 核心红绿灯 -->
+    <div id="fireBanner" class="banner yellow">
+      <div>
+        <div class="banner-title" id="fireBannerTitle">515100 信号加载中...</div>
+        <div class="banner-sub" id="fireBannerSub">上传新版 update_data.py 并运行一次 Actions 后自动更新</div>
+      </div>
+      <div class="banner-counts" id="fireBannerPills"></div>
+    </div>
+
+    <div class="kpi-strip-4">
+      <div class="kpi">
+        <div class="kpi-label">515100 现价</div>
+        <div class="kpi-val" id="firePrice">--</div>
+        <div class="kpi-sub" id="fireDateSub">红利低波100ETF</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">参考动态股息率</div>
+        <div class="kpi-val" id="fireYield">--</div>
+        <div class="kpi-sub" id="fireYieldSub">按预估年分红测算</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">120日半年线乖离</div>
+        <div class="kpi-val" id="fireBias120">--</div>
+        <div class="kpi-sub" id="fireMaSub">半年线 -- / 年线 --</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">近120日高点回撤</div>
+        <div class="kpi-val" id="fireDD120">--</div>
+        <div class="kpi-sub" id="fireRsiSub">14日 RSI --</div>
+      </div>
+    </div>
+
+    <!-- 3.2 我的实时持仓总览 -->
+    <div class="card">
+      <div class="section-title">
+        <span>我的持仓总览（自动对接实时行情 · 本机存储）</span>
+        <div class="btn-row">
+          <button onclick="resetPortfolioDefault()">重置初始持仓</button>
+          <button onclick="exportFireState()">导出备份</button>
+          <button onclick="importFireState()">导入恢复</button>
+        </div>
+      </div>
+
+      <div class="kpi-strip-4" id="portKpiGrid"></div>
+
+      <div class="alloc-bar" id="allocBar"></div>
+      <div class="alloc-legend" id="allocLegend"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>标的</th>
+              <th>分类</th>
+              <th>持仓/成本</th>
+              <th>现价/现值</th>
+              <th>累计盈亏</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="portfolioBody"></tbody>
+        </table>
+      </div>
+
+      <div class="pos-form">
+        <input type="text" id="pCode" placeholder="代码 (如 512890)" />
+        <input type="text" id="pName" placeholder="名称 (如 红利低波ETF)" />
+        <select id="pCat">
+          <option value="dividend">稳健红利</option>
+          <option value="broad">海外宽基</option>
+          <option value="tech">科技/进攻</option>
+        </select>
+        <input type="number" id="pShares" placeholder="股数/份额" step="0.01" />
+        <input type="number" id="pCost" placeholder="成本价 (元)" step="0.001" />
+        <button class="primary" onclick="addPosition()">+ 加持仓</button>
+      </div>
+      <div class="meta">提示：清掉碎仓（如 016664 / 017730）后直接点右侧「删」即可；点击「改」可更新加仓后的股数和成本价。</div>
+    </div>
+
+    <!-- 3.3 FIRE 吃息自选池 & 推荐标的 -->
+    <div class="card">
+      <div class="section-title">
+        <span>FIRE 吃息自选池 &amp; 推荐高股息 ETF（18 只）</span>
+        <div class="btn-row" id="wlFilterBtns">
+          <button class="seg-active" onclick="setWlFilter('ALL', this)">全部</button>
+          <button onclick="setWlFilter('核心/推荐ETF', this)">核心/推荐ETF</button>
+          <button onclick="setWlFilter('永续水电', this)">永续水电</button>
+          <button onclick="setWlFilter('高息金融', this)">高息金融</button>
+          <button onclick="setWlFilter('周期/观察', this)">周期/观察</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>标的 / 标签</th>
+              <th>现价 / 涨跌</th>
+              <th>参考股息</th>
+              <th>半年线乖离</th>
+              <th>高点回撤</th>
+              <th>14日RSI</th>
+              <th>买点灯</th>
+            </tr>
+          </thead>
+          <tbody id="watchlistBody"></tbody>
+        </table>
+      </div>
+      <div class="meta" style="margin-top:8px;">信号规则：🟢 舒适区（跌破半年线 或 回撤≥6% 或 RSI≤40） · 🔴 偏热（高于半年线≥10% 或 RSI≥70） · 🟡 常规观察。</div>
+    </div>
+
+    <!-- 3.4 515100 走势图 -->
+    <div class="card">
+      <div class="section-title">
+        <span>515100 近 120 日前复权走势 vs 半年线 / 年线</span>
+        <span class="meta" id="fireChartMeta">单笔 ≥1万 佣金万五</span>
+      </div>
+      <div class="chart-box"><canvas id="fireEtfChart"></canvas></div>
+    </div>
+
+    <!-- 3.5 蓄水池 & 1 万元子弹库 -->
+    <div class="card">
+      <div class="section-title">
+        <span>蓄水池 &amp; 1 万元子弹库（防东财 5 元最低佣金）</span>
+        <span class="meta">全年 6 颗防踏空 + 4 颗机动抄底</span>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-label">蓄水池余额（天天赢/现金）</div>
+          <div class="kpi-val" id="poolBalance">¥0</div>
+          <div class="kpi-sub" id="poolGapSub">距下颗子弹还差 --</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">当前已攒满子弹</div>
+          <div class="kpi-val text-green" id="poolReadyBullets">0 颗</div>
+          <div class="kpi-sub">10,000 元 / 颗（费率 0.05%）</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">今年已打出子弹</div>
+          <div class="kpi-val" id="poolUsedCount">0 / 10</div>
+          <div class="kpi-sub" id="poolUsedBreakdown">防踏空 0/6 · 机动 0/4</div>
+        </div>
+      </div>
+
+      <div class="bullet-dots" id="bulletDots"></div>
+
+      <div class="pool-form">
+        <input type="number" id="inPoolDeposit" placeholder="存入金额（如发薪结余 8500 或股息 460）" step="100" />
+        <input type="text" id="inPoolNote" placeholder="备注（如 1月工资 / 515100股息）" />
+        <button class="primary" onclick="depositPool()">+ 存入蓄水池</button>
+      </div>
+
+      <div class="btn-row" style="margin-bottom: 12px;">
+        <button class="btn-blue" onclick="fireBullet('base')">🎯 打出 1 颗防踏空子弹（-¥10,000）</button>
+        <button class="btn-green" onclick="fireBullet('dip')">🔥 打出 1 颗机动抄底子弹（-¥10,000）</button>
+        <button onclick="adjustPoolManual()">直接校准余额</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>日期</th><th>类型</th><th>金额</th><th>备注</th><th>操作</th></tr></thead>
+          <tbody id="bulletLogBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3.6 Coast FIRE 种子本金进度 & 复利倒计时 -->
+    <div class="card">
+      <div class="section-title">
+        <span>Coast FIRE 种子本金进度 &amp; 复利倒计时</span>
+        <span class="meta">自动同步上方实时总资产</span>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+        <span style="font-size:14px;font-weight:700;" id="fireProgLabel">当前进度：--%</span>
+        <span class="meta" id="fireEtaLabel">预计还需 -- 年达标</span>
+      </div>
+      <div class="rsi-bar-wrap" style="height:12px;">
+        <div id="fireProgBar" class="rsi-bar-fill" style="width:0%;background:linear-gradient(90deg,#f0b90b,#2ea043);"></div>
+      </div>
+      <div class="meta" id="fireCoastSummary" style="margin-bottom:14px;">--</div>
+
+      <div class="controls">
+        <div>
+          <label>目标种子本金 (万元)</label>
+          <input type="number" id="inFireTarget" step="10" onchange="saveFireSettings()" />
+        </div>
+        <div>
+          <label>每年纯结余投入 (万元)</label>
+          <input type="number" id="inFireAnnual" step="1" onchange="saveFireSettings()" />
+        </div>
+        <div>
+          <label>扣除通胀实际年化 (%)</label>
+          <input type="number" id="inFireRate" step="0.5" onchange="saveFireSettings()" />
+        </div>
+        <div>
+          <label>515100 预估每股年分红 (元)</label>
+          <input type="number" id="inEtfDiv" step="0.002" onchange="saveFireSettings()" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <label class="check-pill" style="width:100%;justify-content:center;padding:9px 10px;">
+            <input type="checkbox" id="inIncludeGjj" onchange="saveFireSettings()" />
+            <span>参考计入公积金 (+3万/年)</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = "gold_tracker_holdings_v1";
+    const FIRE_STORAGE_KEY = "fire_tracker_state_v2";
+
     let rawData = null;
     let goldChartInstance = null;
     let macroChartInstance = null;
+    let fireChartInstance = null;
 
     let macroRegion = "us";
     let macroRange = 120;
+    let wlFilter = "ALL";
     let macroSelection = {
       us: { cpi: true, ppi: false, m2: true, gold: true },
       cn: { cpi: true, ppi: false, m2: true, m1_m2: true, gold: true }
@@ -431,13 +695,55 @@
 
     const pillText = { green: "🟢 适合买", yellow: "🟡 观望", red: "🔴 偏贵/过热", gray: "待更新" };
 
+    // 预置用户当前真实持仓（来自截图数据，可随时编辑/删减）
+    const DEFAULT_POSITIONS = [
+      { id: 1, code: "515100", name: "红利低波100ETF景顺", cat: "dividend", mode: "shares", shares: 10200, cost: 1.405, fallbackPrice: 1.471 },
+      { id: 2, code: "160644", name: "港美互联网LOF", cat: "tech", mode: "shares", shares: 4300, cost: 2.282, fallbackPrice: 1.292 },
+      { id: 3, code: "515880", name: "通信ETF国泰", cat: "tech", mode: "shares", shares: 10200, cost: 0.741, fallbackPrice: 0.372 },
+      { id: 4, code: "513130", name: "恒生科技ETF华泰柏瑞", cat: "tech", mode: "shares", shares: 300, cost: 0.642, fallbackPrice: 0.435 },
+      { id: 5, code: "100055", name: "富国全球科技互联网(QDII)A", cat: "tech", mode: "otc", costTotal: 5000.00, manualValue: 3708.42 },
+      { id: 6, code: "160213", name: "国泰纳指", cat: "broad", mode: "otc", costTotal: 600.00, manualValue: 550.31 },
+      { id: 7, code: "016664", name: "天弘全球高端制造(QDII)A", cat: "tech", mode: "otc", costTotal: 450.00, manualValue: 252.06 },
+      { id: 8, code: "017730", name: "嘉实全球产业升级(QDII)A", cat: "tech", mode: "otc", costTotal: 30.00, manualValue: 20.92 }
+    ];
+
+    const DEFAULT_FIRE_STATE = {
+      targetWan: 100,
+      annualWan: 10,
+      ratePct: 6.0,
+      etfAnnualDiv: 0.072,
+      includeGjj: false,
+      pool: 1430.53,
+      positions: DEFAULT_POSITIONS,
+      logs: []
+    };
+
+    function getFireState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FIRE_STORAGE_KEY) || "null");
+        if (!saved) return JSON.parse(JSON.stringify(DEFAULT_FIRE_STATE));
+        const merged = Object.assign({}, DEFAULT_FIRE_STATE, saved);
+        if (!Array.isArray(merged.positions)) merged.positions = JSON.parse(JSON.stringify(DEFAULT_POSITIONS));
+        return merged;
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_FIRE_STATE));
+      }
+    }
+
+    function setFireState(state) {
+      localStorage.setItem(FIRE_STORAGE_KEY, JSON.stringify(state));
+      renderFireView();
+    }
+
     async function init() {
       document.getElementById("hDate").valueAsDate = new Date();
+      syncFireInputsFromState();
       try {
         const res = await fetch("./data.json?t=" + Date.now());
         rawData = await res.json();
         resetParams();
         renderMacroView();
+        renderFireView();
       } catch (e) {
         document.getElementById("overallTitle").textContent = "数据读取失败";
         document.getElementById("overallSub").textContent = e.message;
@@ -445,11 +751,13 @@
     }
 
     function switchMainTab(tab) {
-      document.getElementById("tabBtnGold").classList.toggle("active", tab === "gold");
-      document.getElementById("tabBtnMacro").classList.toggle("active", tab === "macro");
-      document.getElementById("viewGold").classList.toggle("active", tab === "gold");
-      document.getElementById("viewMacro").classList.toggle("active", tab === "macro");
+      ["gold", "macro", "fire"].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById("tabBtn" + cap).classList.toggle("active", t === tab);
+        document.getElementById("view" + cap).classList.toggle("active", t === tab);
+      });
       if (tab === "macro") renderMacroView();
+      if (tab === "fire") renderFireView();
     }
 
     function resetParams() {
@@ -599,6 +907,7 @@
       });
     }
 
+    // ==================== 中美宏观 ====================
     function setMacroRegion(reg) {
       macroRegion = reg;
       document.getElementById("btnRegionUS").classList.toggle("seg-active", reg === "us");
@@ -651,8 +960,14 @@
       const macro = rawData && rawData.macro;
       const fullSeries = macro ? (macro[macroRegion] || []) : [];
       if (!fullSeries.length) {
-        document.getElementById("macroRegimeTitle").textContent = "尚无宏观周期数据";
-        document.getElementById("macroRegimeSub").textContent = "替换脚本后，请去 GitHub Actions 手动运行一次 Update Gold & FX Data。";
+        document.getElementById("macroRegimeCard").className = "banner yellow";
+        document.getElementById("macroRegimeTitle").textContent = "尚无该区域宏观数据";
+        document.getElementById("macroRegimeSub").textContent = "请运行最新版 GitHub Actions 脚本拉取近 10 年数据。";
+        document.getElementById("macroLatestMonth").textContent = "--";
+        document.getElementById("macroKpiGrid").innerHTML = "";
+        document.getElementById("macroMetricChecks").innerHTML = "";
+        document.getElementById("macroCorrBar").innerHTML = "";
+        if (macroChartInstance) { macroChartInstance.destroy(); macroChartInstance = null; }
         return;
       }
 
@@ -694,11 +1009,11 @@
       document.getElementById("macroLatestMonth").textContent = `最新周期：${series[series.length - 1].ym}`;
 
       if (isUS) {
-        if (latestCpi >= 2.8 && latestM2 >= 3.5) {
+        if (latestCpi !== null && latestM2 !== null && latestCpi >= 2.8 && latestM2 >= 3.5) {
           regimeCard.className = "banner green";
           rTitle.textContent = "🟢 美国：货币重回扩张 + 通胀黏性（利好避险资产）";
           rSub.textContent = `美国 CPI (${latestCpi}%) 高于 2% 目标且 M2 同比 (${latestM2}%) 扩张，美元购买力长期稀释，支撑黄金中枢。`;
-        } else if (latestM2 < 0) {
+        } else if (latestM2 !== null && latestM2 < 0) {
           regimeCard.className = "banner red";
           rTitle.textContent = "🔴 美国：广义货币收缩期（流动性逆风）";
           rSub.textContent = `美国 M2 同比为负 (${latestM2}%)，紧缩周期通常对风险与贵金属流动性形成压制。`;
@@ -806,6 +1121,461 @@
       document.getElementById("macroCorrBar").innerHTML = corrHtml || "暂无足够重叠数据计算相关系数";
     }
 
+    // ==================== Coast FIRE 看板 ====================
+    function syncFireInputsFromState() {
+      const s = getFireState();
+      document.getElementById("inFireTarget").value = s.targetWan;
+      document.getElementById("inFireAnnual").value = s.annualWan;
+      document.getElementById("inFireRate").value = s.ratePct;
+      document.getElementById("inEtfDiv").value = s.etfAnnualDiv;
+      document.getElementById("inIncludeGjj").checked = !!s.includeGjj;
+    }
+
+    function saveFireSettings() {
+      const s = getFireState();
+      s.targetWan = Math.max(10, parseFloat(document.getElementById("inFireTarget").value) || 100);
+      s.annualWan = Math.max(0.1, parseFloat(document.getElementById("inFireAnnual").value) || 10);
+      s.ratePct = Math.max(0.5, parseFloat(document.getElementById("inFireRate").value) || 6.0);
+      s.etfAnnualDiv = Math.max(0.01, parseFloat(document.getElementById("inEtfDiv").value) || 0.072);
+      s.includeGjj = document.getElementById("inIncludeGjj").checked;
+      setFireState(s);
+    }
+
+    function setWlFilter(group, btn) {
+      wlFilter = group;
+      document.querySelectorAll("#wlFilterBtns button").forEach(b => b.classList.remove("seg-active"));
+      if (btn) btn.classList.add("seg-active");
+      renderWatchlist();
+    }
+
+    function addPosition() {
+      const code = (document.getElementById("pCode").value || "").trim().toUpperCase();
+      const name = (document.getElementById("pName").value || code).trim();
+      const cat = document.getElementById("pCat").value;
+      const shares = parseFloat(document.getElementById("pShares").value);
+      const cost = parseFloat(document.getElementById("pCost").value);
+      if (!code || !shares || !cost) return alert("请填完整代码、股数/份额和成本价");
+      const s = getFireState();
+      s.positions.push({
+        id: Date.now(),
+        code, name, cat,
+        mode: "shares",
+        shares, cost,
+        fallbackPrice: cost
+      });
+      document.getElementById("pCode").value = "";
+      document.getElementById("pName").value = "";
+      document.getElementById("pShares").value = "";
+      document.getElementById("pCost").value = "";
+      setFireState(s);
+    }
+
+    function editPosition(id) {
+      const s = getFireState();
+      const pos = s.positions.find(x => x.id === id);
+      if (!pos) return;
+      if (pos.mode === "otc") {
+        const val = prompt(`更新「${pos.name}」当前市值（元）：`, String(pos.manualValue));
+        if (val === null) return;
+        const cost = prompt(`更新「${pos.name}」投入总成本（元）：`, String(pos.costTotal));
+        if (cost === null) return;
+        const vNum = parseFloat(val), cNum = parseFloat(cost);
+        if (!isNaN(vNum) && !isNaN(cNum)) {
+          pos.manualValue = vNum;
+          pos.costTotal = cNum;
+          setFireState(s);
+        }
+      } else {
+        const sh = prompt(`更新「${pos.name}」持有股数：`, String(pos.shares));
+        if (sh === null) return;
+        const c = prompt(`更新「${pos.name}」成本价（元）：`, String(pos.cost));
+        if (c === null) return;
+        const sNum = parseFloat(sh), cNum = parseFloat(c);
+        if (!isNaN(sNum) && !isNaN(cNum)) {
+          pos.shares = sNum;
+          pos.cost = cNum;
+          setFireState(s);
+        }
+      }
+    }
+
+    function delPosition(id) {
+      const s = getFireState();
+      const pos = s.positions.find(x => x.id === id);
+      if (!pos || !confirm(`确定从持仓中移除「${pos.name}」吗？`)) return;
+      s.positions = s.positions.filter(x => x.id !== id);
+      setFireState(s);
+    }
+
+    function resetPortfolioDefault() {
+      if (!confirm("确定重置为初始持仓清单吗？（蓄水池和子弹记录会保留）")) return;
+      const s = getFireState();
+      s.positions = JSON.parse(JSON.stringify(DEFAULT_POSITIONS));
+      setFireState(s);
+    }
+
+    function depositPool() {
+      const amt = parseFloat(document.getElementById("inPoolDeposit").value);
+      const note = (document.getElementById("inPoolNote").value || "日常结余/股息").trim();
+      if (!amt || amt <= 0) return alert("请输入有效的存入金额");
+      const s = getFireState();
+      s.pool = Math.round((s.pool + amt) * 100) / 100;
+      s.logs.unshift({
+        id: Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: "deposit",
+        amount: amt,
+        note
+      });
+      document.getElementById("inPoolDeposit").value = "";
+      document.getElementById("inPoolNote").value = "";
+      setFireState(s);
+    }
+
+    function fireBullet(kind) {
+      const s = getFireState();
+      if (s.pool < 10000) {
+        if (!confirm(`当前蓄水池余额 ¥${s.pool.toFixed(0)} 不足 10,000 元，仍要记录打出一颗 1 万元子弹吗？`)) return;
+      }
+      const etf = rawData && rawData.fire && rawData.fire.etf_515100;
+      const defaultNote = etf && etf.price ? `515100 @ ¥${etf.price}` : "515100 场内限价单";
+      const note = prompt("输入本次买入备注（如成交价或标的）：", defaultNote);
+      if (note === null) return;
+      s.pool = Math.max(0, Math.round((s.pool - 10000) * 100) / 100);
+      s.logs.unshift({
+        id: Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: kind,
+        amount: 10000,
+        note: note.trim() || defaultNote
+      });
+      setFireState(s);
+    }
+
+    function adjustPoolManual() {
+      const s = getFireState();
+      const val = prompt("直接输入当前天天赢/可用现金余额（元）：", String(s.pool));
+      if (val === null) return;
+      const num = parseFloat(val);
+      if (isNaN(num) || num < 0) return alert("请输入有效数字");
+      s.pool = Math.round(num * 100) / 100;
+      setFireState(s);
+    }
+
+    function delFireLog(id) {
+      const s = getFireState();
+      s.logs = s.logs.filter(x => x.id !== id);
+      setFireState(s);
+    }
+
+    function calcMonthsToTarget(p0, pmtMonthly, annualRate, target) {
+      if (p0 >= target) return 0;
+      const r = annualRate / 12;
+      if (r <= 0) return (target - p0) / Math.max(1, pmtMonthly);
+      return Math.log((target + pmtMonthly / r) / (p0 + pmtMonthly / r)) / Math.log(1 + r);
+    }
+
+    function renderPortfolio(s) {
+      const quotes = (rawData && rawData.fire && rawData.fire.quotes) || {};
+      const catMeta = {
+        dividend: { name: "稳健红利", color: "#2ea043", pill: "green" },
+        broad:    { name: "海外宽基", color: "#58a6ff", pill: "blue" },
+        tech:     { name: "科技/进攻", color: "#f85149", pill: "red" }
+      };
+
+      let secTotal = 0, costSum = 0;
+      const catTotals = { dividend: 0, broad: 0, tech: 0, cash: s.pool || 0 };
+
+      const rowsHtml = (s.positions || []).map(p => {
+        const q = quotes[p.code];
+        let val = 0, costTotal = 0, priceStr = "--", posStr = "";
+        if (p.mode === "otc") {
+          val = p.manualValue || 0;
+          costTotal = p.costTotal || 0;
+          priceStr = q && q.price ? `净值 ${q.price}<span class="sub-tag">现值 ¥${val.toFixed(0)}</span>` : `现值 ¥${val.toFixed(0)}`;
+          posStr = `场外基金<span class="sub-tag">成本 ¥${costTotal.toFixed(0)}</span>`;
+        } else {
+          const px = (q && q.price) ? q.price : (p.fallbackPrice || p.cost);
+          val = px * p.shares;
+          costTotal = p.cost * p.shares;
+          const liveTag = (q && q.price) ? `¥${px.toFixed(3)}` : `¥${px.toFixed(3)} (参)`;
+          priceStr = `<b>¥${val.toFixed(0)}</b><span class="sub-tag">${liveTag}</span>`;
+          posStr = `${p.shares} 股<span class="sub-tag">均价 ¥${p.cost}</span>`;
+        }
+        secTotal += val;
+        costSum += costTotal;
+        if (catTotals[p.cat] !== undefined) catTotals[p.cat] += val;
+        else catTotals.tech += val;
+
+        const pnl = val - costTotal;
+        const pct = costTotal > 0 ? (pnl / costTotal) * 100 : 0;
+        const cm = catMeta[p.cat] || catMeta.tech;
+
+        return `<tr>
+          <td><b>${p.name}</b><span class="sub-tag">${p.code}</span></td>
+          <td><span class="pill ${cm.pill}">${cm.name}</span></td>
+          <td>${posStr}</td>
+          <td>${priceStr}</td>
+          <td class="${pnl >= 0 ? "text-green" : "text-red"}"><b>${pnl >= 0 ? "+" : ""}¥${pnl.toFixed(0)}</b><span class="sub-tag">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</span></td>
+          <td>
+            <button onclick="editPosition(${p.id})" style="padding:2px 6px;font-size:11px;">改</button>
+            <button onclick="delPosition(${p.id})" style="padding:2px 6px;font-size:11px;">删</button>
+          </td>
+        </tr>`;
+      }).join("");
+
+      const totalAsset = secTotal + (s.pool || 0);
+      const totalPnl = secTotal - costSum;
+      const totalPnlPct = costSum > 0 ? (totalPnl / costSum) * 100 : 0;
+      const safePct = totalAsset > 0 ? ((catTotals.dividend + catTotals.cash) / totalAsset) * 100 : 0;
+
+      document.getElementById("portKpiGrid").innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">账户总资产（含蓄水池）</div>
+          <div class="kpi-val">¥${totalAsset.toLocaleString("zh-CN", { maximumFractionDigits: 0 })}</div>
+          <div class="kpi-sub">持仓 ¥${secTotal.toFixed(0)} + 现金 ¥${(s.pool || 0).toFixed(0)}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">持仓累计盈亏</div>
+          <div class="kpi-val ${totalPnl >= 0 ? "text-green" : "text-red"}">${totalPnl >= 0 ? "+" : ""}¥${totalPnl.toFixed(0)}</div>
+          <div class="kpi-sub">${totalPnlPct >= 0 ? "+" : ""}${totalPnlPct.toFixed(1)}%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">稳健防线占比（红利+现金）</div>
+          <div class="kpi-val text-green">${safePct.toFixed(1)}%</div>
+          <div class="kpi-sub">目标逐步提升至 ≥70%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">科技/进攻仓位</div>
+          <div class="kpi-val text-red">${totalAsset > 0 ? (catTotals.tech / totalAsset * 100).toFixed(1) : "0.0"}%</div>
+          <div class="kpi-sub">¥${catTotals.tech.toFixed(0)}（不再盲目补仓）</div>
+        </div>
+      `;
+
+      const segs = [
+        { label: "稳健红利", val: catTotals.dividend, color: "#2ea043" },
+        { label: "海外宽基", val: catTotals.broad, color: "#58a6ff" },
+        { label: "现金蓄水池", val: catTotals.cash, color: "#f0b90b" },
+        { label: "科技/进攻", val: catTotals.tech, color: "#f85149" }
+      ];
+      document.getElementById("allocBar").innerHTML = segs.map(g => {
+        const w = totalAsset > 0 ? (g.val / totalAsset) * 100 : 0;
+        return w > 0 ? `<div style="width:${w.toFixed(2)}%;background:${g.color};" title="${g.label} ${w.toFixed(1)}%"></div>` : "";
+      }).join("");
+      document.getElementById("allocLegend").innerHTML = segs.map(g => {
+        const w = totalAsset > 0 ? (g.val / totalAsset) * 100 : 0;
+        return `<span><i class="alloc-dot" style="background:${g.color}"></i>${g.label} <b>${w.toFixed(1)}%</b></span>`;
+      }).join("");
+
+      document.getElementById("portfolioBody").innerHTML = rowsHtml || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">暂无持仓</td></tr>`;
+      return totalAsset;
+    }
+
+    function renderWatchlist() {
+      const list = (rawData && rawData.fire && rawData.fire.watchlist) || [];
+      const tbody = document.getElementById("watchlistBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">请上传新版 scripts/update_data.py 并在 Actions 运行一次以拉取 18 只自选与推荐吃息标的</td></tr>`;
+        return;
+      }
+      const filtered = wlFilter === "ALL" ? list : list.filter(x => x.group === wlFilter);
+      tbody.innerHTML = filtered.map(item => {
+        const chg = item.change_pct;
+        const chgCls = chg > 0 ? "text-red" : chg < 0 ? "text-green" : "";
+        const chgStr = chg !== null && chg !== undefined ? `${chg > 0 ? "+" : ""}${chg.toFixed(2)}%` : "--";
+        const bias = item.bias120_pct;
+        const dd = item.drawdown_120_pct;
+        const rsi = item.rsi14;
+
+        let sigCls = "yellow", sigTxt = "🟡 观望";
+        if ((bias !== null && bias <= 0) || (dd !== null && dd <= -6) || (rsi !== null && rsi <= 40)) {
+          sigCls = "green"; sigTxt = "🟢 舒适";
+        } else if ((bias !== null && bias >= 10) || (rsi !== null && rsi >= 70)) {
+          sigCls = "red"; sigTxt = "🔴 偏热";
+        }
+
+        return `<tr>
+          <td><b>${item.name}</b><span class="sub-tag">${item.code} · ${item.tag || item.group}</span></td>
+          <td><b>${item.price !== null ? item.price : "--"}</b><span class="sub-tag ${chgCls}">${chgStr}</span></td>
+          <td class="text-gold">${item.ref_yield ? item.ref_yield.toFixed(1) + "%" : "--"}</td>
+          <td>${bias !== null && bias !== undefined ? (bias >= 0 ? "+" : "") + bias.toFixed(1) + "%" : "--"}</td>
+          <td>${dd !== null && dd !== undefined ? dd.toFixed(1) + "%" : "--"}</td>
+          <td>${rsi !== null && rsi !== undefined ? rsi.toFixed(1) : "--"}</td>
+          <td><span class="pill ${sigCls}">${sigTxt}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderFireView() {
+      const s = getFireState();
+      const etf = rawData && rawData.fire && rawData.fire.etf_515100;
+
+      // 1. 515100 Signal Banner & KPIs
+      const banner = document.getElementById("fireBanner");
+      const bTitle = document.getElementById("fireBannerTitle");
+      const bSub = document.getElementById("fireBannerSub");
+      const bPills = document.getElementById("fireBannerPills");
+
+      if (etf && etf.price) {
+        const price = etf.price;
+        const ma120 = etf.ma120;
+        const ma200 = etf.ma200;
+        const dd120 = etf.drawdown_120_pct ?? 0;
+        const bias120 = ma120 ? ((price - ma120) / ma120) * 100 : 0;
+        const estYield = (s.etfAnnualDiv / price) * 100;
+
+        document.getElementById("firePrice").textContent = "¥" + price.toFixed(3);
+        document.getElementById("fireDateSub").textContent = `${etf.name || "红利低波100"} · ${etf.last_date || ""}`;
+        document.getElementById("fireYield").textContent = estYield.toFixed(2) + "%";
+        document.getElementById("fireYieldSub").textContent = `按年分红 ¥${s.etfAnnualDiv}/份`;
+        document.getElementById("fireBias120").textContent = `${bias120 >= 0 ? "+" : ""}${bias120.toFixed(1)}%`;
+        document.getElementById("fireMaSub").textContent = `半年线 ¥${ma120 || "--"} · 年线 ¥${ma200 || "--"}`;
+        document.getElementById("fireDD120").textContent = `${dd120.toFixed(1)}%`;
+        document.getElementById("fireRsiSub").textContent = `14日 RSI ${etf.rsi14 ?? "--"} · 高点 ¥${etf.high_120 || "--"}`;
+
+        if (dd120 <= -12 || (ma200 && price <= ma200) || estYield >= 5.5) {
+          banner.className = "banner green";
+          bTitle.textContent = "🔥 恐慌黄金坑 · 连续加码（1万～2万/笔）";
+          bSub.textContent = "触及深度回撤或年线/高股息区间，每多跌 5% 打出 1 颗机动子弹，直到池子打空。";
+          bPills.innerHTML = `<span class="pill green">强买入区</span><span class="pill green">建议 1~2 颗子弹</span>`;
+        } else if (dd120 <= -5 || (ma120 && price <= ma120)) {
+          banner.className = "banner green";
+          bTitle.textContent = "🟢 回调舒适区 · 额外加打 1 颗机动子弹";
+          bSub.textContent = "高点回撤超 5% 或跌破半年线，除常规节奏外可多打 1 颗 1 万元机动子弹。";
+          bPills.innerHTML = `<span class="pill green">舒适买点</span><span class="pill green">建议 1 颗子弹</span>`;
+        } else if (bias120 >= 10 || estYield < 4.5) {
+          banner.className = "banner red";
+          bTitle.textContent = "🔴 明显过热 · 管住手停买！";
+          bSub.textContent = "高于半年线超 10% 或参考股息率跌破 4.5%，资金留在天天赢吃息，绝不高位接盘。";
+          bPills.innerHTML = `<span class="pill red">过热停手</span><span class="pill gray">0 颗子弹</span>`;
+        } else {
+          banner.className = "banner yellow";
+          bTitle.textContent = "🟡 常规震荡 · 每 2 个月打 1 颗防踏空子弹";
+          bSub.textContent = "不贵也不算大便宜，按双月节奏稳步打 1 万元防踏空子弹，保持在场不踏空。";
+          bPills.innerHTML = `<span class="pill yellow">常规节奏</span><span class="pill yellow">双月 1 颗</span>`;
+        }
+        renderFireEtfChart(etf);
+      } else {
+        banner.className = "banner yellow";
+        bTitle.textContent = "⏳ 等待拉取 515100 及自选池数据";
+        bSub.textContent = "上传新版 scripts/update_data.py 并在 GitHub Actions 运行一次后自动点亮。";
+        bPills.innerHTML = `<span class="pill gray">待更新</span>`;
+      }
+
+      // 2. Portfolio & Watchlist
+      const liveTotalAsset = renderPortfolio(s);
+      renderWatchlist();
+
+      // 3. Pool & Bullets
+      const readyBullets = Math.floor((s.pool || 0) / 10000);
+      const rem = (s.pool || 0) % 10000;
+      const gap = rem === 0 && readyBullets > 0 ? 10000 : Math.max(0, 10000 - rem);
+      const thisYear = String(new Date().getFullYear());
+      const yearLogs = (s.logs || []).filter(x => (x.date || "").startsWith(thisYear));
+      const usedBase = yearLogs.filter(x => x.type === "base").length;
+      const usedDip = yearLogs.filter(x => x.type === "dip").length;
+
+      document.getElementById("poolBalance").textContent = "¥" + (s.pool || 0).toLocaleString("zh-CN", { maximumFractionDigits: 0 });
+      document.getElementById("poolGapSub").textContent = `距下颗 1 万子弹还差 ¥${gap.toLocaleString("zh-CN", { maximumFractionDigits: 0 })}`;
+      document.getElementById("poolReadyBullets").textContent = `${readyBullets} 颗`;
+      document.getElementById("poolUsedCount").textContent = `${usedBase + usedDip} / 10`;
+      document.getElementById("poolUsedBreakdown").textContent = `防踏空 ${usedBase}/6 · 机动 ${usedDip}/4`;
+
+      let dotsHtml = "";
+      for (let i = 0; i < 6; i++) {
+        dotsHtml += `<span class="dot ${i < usedBase ? "used-base" : ""}" title="防踏空子弹">${i < usedBase ? "🎯" : i + 1}</span>`;
+      }
+      for (let i = 0; i < 4; i++) {
+        dotsHtml += `<span class="dot ${i < usedDip ? "used-dip" : ""}" title="机动抄底子弹">${i < usedDip ? "🔥" : "机"}</span>`;
+      }
+      document.getElementById("bulletDots").innerHTML = dotsHtml;
+
+      const tbody = document.getElementById("bulletLogBody");
+      if (!s.logs || !s.logs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;">暂无蓄水池/子弹记录</td></tr>`;
+      } else {
+        const typeMap = {
+          deposit: `<span class="pill gray">存入蓄水池</span>`,
+          base: `<span class="pill yellow">🎯 防踏空子弹</span>`,
+          dip: `<span class="pill green">🔥 机动子弹</span>`
+        };
+        tbody.innerHTML = s.logs.slice(0, 15).map(item => `
+          <tr>
+            <td>${item.date}</td>
+            <td>${typeMap[item.type] || item.type}</td>
+            <td class="${item.type === "deposit" ? "text-green" : "text-gold"}">${item.type === "deposit" ? "+" : "-"}¥${Number(item.amount).toLocaleString()}</td>
+            <td>${item.note || "--"}</td>
+            <td><button onclick="delFireLog(${item.id})" style="padding:2px 6px;font-size:11px;">删</button></td>
+          </tr>
+        `).join("");
+      }
+
+      // 4. Coast FIRE Progress & ETA (auto-synced with liveTotalAsset)
+      const targetYuan = s.targetWan * 10000;
+      const pct = Math.min(100, (liveTotalAsset / targetYuan) * 100);
+      const effAnnual = (s.annualWan + (s.includeGjj ? 3 : 0)) * 10000;
+      const rate = s.ratePct / 100;
+      const months = calcMonthsToTarget(liveTotalAsset, effAnnual / 12, rate, targetYuan);
+      const years = months / 12;
+      const fv25 = (targetYuan * Math.pow(1 + rate, 25)) / 10000;
+
+      document.getElementById("fireProgLabel").textContent =
+        `当前进度：${pct.toFixed(1)}%（¥${(liveTotalAsset / 10000).toFixed(2)} 万 / ${s.targetWan} 万）`;
+      document.getElementById("fireEtaLabel").textContent =
+        years <= 0 ? "🎉 已达成 Coast FIRE 种子目标！" : `预计还需 ${years.toFixed(1)} 年达标`;
+      document.getElementById("fireProgBar").style.width = Math.max(2, pct) + "%";
+      document.getElementById("fireCoastSummary").innerHTML =
+        `按每年投入 <b>${(effAnnual / 10000).toFixed(1)} 万</b>、实际年化 <b>${s.ratePct}%</b> 测算：达标 <b>${s.targetWan} 万</b> 后即使不再存钱，放任复利 25 年将滚成约 <b style="color:var(--gold)">${fv25.toFixed(0)} 万</b>（今日购买力）。`;
+    }
+
+    function renderFireEtfChart(etf) {
+      const hist = etf.history_daily || [];
+      const ctx = document.getElementById("fireEtfChart");
+      if (!hist.length || typeof Chart === "undefined") return;
+      document.getElementById("fireChartMeta").textContent = `${hist[0].date} 至 ${hist[hist.length - 1].date}`;
+      const labels = hist.map(d => d.date.slice(5));
+      const datasets = [
+        { label: "515100 收盘价", data: hist.map(d => d.close), borderColor: "#f0b90b", backgroundColor: "rgba(240,185,11,0.08)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.2 }
+      ];
+      if (etf.ma120) datasets.push({ label: "120日半年线", data: labels.map(() => etf.ma120), borderColor: "#58a6ff", borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 });
+      if (etf.ma200) datasets.push({ label: "200日年线", data: labels.map(() => etf.ma200), borderColor: "#2ea043", borderDash: [3, 3], borderWidth: 1.5, pointRadius: 0 });
+      if (fireChartInstance) fireChartInstance.destroy();
+      fireChartInstance = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: "#8b949e", boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: "#8b949e", maxTicksLimit: 6 }, grid: { display: false } },
+            y: { ticks: { color: "#8b949e" }, grid: { color: "#21262d" } }
+          }
+        }
+      });
+    }
+
+    function exportFireState() {
+      const txt = JSON.stringify(getFireState());
+      navigator.clipboard?.writeText(txt).then(
+        () => alert("已复制持仓、进度与子弹库备份文本到剪贴板。"),
+        () => prompt("请手动复制下方备份文本：", txt)
+      );
+    }
+
+    function importFireState() {
+      const txt = prompt("请粘贴之前导出的 FIRE 备份文本：");
+      if (!txt) return;
+      try {
+        const parsed = JSON.parse(txt);
+        if (typeof parsed !== "object" || parsed === null) throw new Error();
+        setFireState(Object.assign({}, DEFAULT_FIRE_STATE, parsed));
+        syncFireInputsFromState();
+        alert("FIRE 数据恢复成功！");
+      } catch { alert("备份格式不对。"); }
+    }
+
+    // ==================== 黄金台账 ====================
     function getHoldings() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
     }
