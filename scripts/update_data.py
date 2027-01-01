@@ -11,6 +11,47 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 }
 
+# FIRE 自选股 & 推荐吃息 ETF 列表（含用户自选 + 精选高股息 ETF）
+FIRE_WATCHLIST_CONFIG = [
+    # 核心 & 推荐高股息 ETF
+    {"secid": "1.515100", "code": "515100", "name": "红利低波100ETF", "group": "核心/推荐ETF", "tag": "已持仓·底座", "ref_yield": 4.9},
+    {"secid": "1.515450", "code": "515450", "name": "红利低波50ETF", "group": "核心/推荐ETF", "tag": "自选·均衡", "ref_yield": 4.8},
+    {"secid": "1.512890", "code": "512890", "name": "红利低波ETF", "group": "核心/推荐ETF", "tag": "推荐·季分红", "ref_yield": 5.0},
+    {"secid": "1.513920", "code": "513920", "name": "港股通央企红利ETF", "group": "核心/推荐ETF", "tag": "推荐·港股高息", "ref_yield": 6.2},
+    {"secid": "0.159207", "code": "159207", "name": "高股息ETF广发", "group": "核心/推荐ETF", "tag": "推荐·低费率0.2%", "ref_yield": 5.5},
+    {"secid": "116.03441", "code": "03441.HK", "name": "南方东西精选", "group": "核心/推荐ETF", "tag": "自选·港股+美股", "ref_yield": 4.5},
+    # 永续水电
+    {"secid": "1.600900", "code": "600900", "name": "长江电力", "group": "永续水电", "tag": "自选·水电龙头", "ref_yield": 3.2},
+    {"secid": "1.600025", "code": "600025", "name": "华能水电", "group": "永续水电", "tag": "自选·水电", "ref_yield": 2.4},
+    {"secid": "1.600674", "code": "600674", "name": "川投能源", "group": "永续水电", "tag": "自选·水电", "ref_yield": 2.6},
+    # 高息金融
+    {"secid": "1.600036", "code": "600036", "name": "招商银行", "group": "高息金融", "tag": "自选·股份行", "ref_yield": 4.5},
+    {"secid": "1.601398", "code": "601398", "name": "工商银行", "group": "高息金融", "tag": "自选·四大行", "ref_yield": 4.6},
+    {"secid": "1.601939", "code": "601939", "name": "建设银行", "group": "高息金融", "tag": "自选·四大行", "ref_yield": 4.5},
+    {"secid": "1.601288", "code": "601288", "name": "农业银行", "group": "高息金融", "tag": "自选·四大行", "ref_yield": 4.4},
+    {"secid": "1.601988", "code": "601988", "name": "中国银行", "group": "高息金融", "tag": "自选·四大行", "ref_yield": 4.5},
+    {"secid": "1.601318", "code": "601318", "name": "中国平安", "group": "高息金融", "tag": "自选·保险", "ref_yield": 4.5},
+    {"secid": "1.600901", "code": "600901", "name": "江苏金租", "group": "高息金融", "tag": "自选·金租", "ref_yield": 5.2},
+    # 周期/观察
+    {"secid": "1.601006", "code": "601006", "name": "大秦铁路", "group": "周期/观察", "tag": "自选·煤运周期", "ref_yield": 5.8},
+    {"secid": "1.601899", "code": "601899", "name": "紫金矿业", "group": "周期/观察", "tag": "自选·强周期金铜", "ref_yield": 1.8},
+]
+
+# 用户其他场内持仓行情（用于自动计算持仓盈亏）
+EXTRA_HOLDING_QUOTES = [
+    {"secid": "0.160644", "code": "160644", "name": "港美互联网LOF"},
+    {"secid": "1.515880", "code": "515880", "name": "通信ETF国泰"},
+    {"secid": "1.513130", "code": "513130", "name": "恒生科技ETF"},
+]
+
+# 用户场外 QDII 基金净值
+OTC_HOLDING_FUNDS = [
+    {"code": "100055", "name": "富国全球科技互联网(QDII)A"},
+    {"code": "160213", "name": "国泰纳指"},
+    {"code": "016664", "name": "天弘全球高端制造(QDII)A"},
+    {"code": "017730", "name": "嘉实全球产业升级(QDII)A"},
+]
+
 
 def fetch_usd_cny():
     urls = [
@@ -60,7 +101,6 @@ def fetch_sge_au9999_rmb():
 
 
 def fetch_sge_klines(klt=101, limit=250):
-    """Fetch SGE Au99.99 K-lines (klt=101 daily, klt=103 monthly)."""
     try:
         url = (
             "https://push2his.eastmoney.com/api/qt/stock/kline/get"
@@ -103,6 +143,117 @@ def calc_rsi(closes, period=14):
     return round(100.0 - (100.0 / (1.0 + rs)), 1)
 
 
+def fetch_security_snapshot(secid, code, name, include_history=False):
+    """Fetch spot price, daily change, PE/PB and 250-day forward-adjusted technicals."""
+    price = None
+    change_pct = None
+    pe_ttm = None
+    pb = None
+    try:
+        url = (
+            f"https://push2.eastmoney.com/api/qt/stock/get?secid={secid}"
+            "&fields=f43,f60,f58,f59,f170,f162,f167"
+        )
+        r = requests.get(url, headers=HEADERS, timeout=10)
+        r.raise_for_status()
+        data = r.json().get("data") or {}
+        decimals = int(data.get("f59") or 2)
+        raw = data.get("f43")
+        if raw in (None, "-"):
+            raw = data.get("f60")
+        if raw not in (None, "-"):
+            val = float(raw) / (10 ** decimals)
+            if val > 0:
+                price = round(val, decimals)
+        if data.get("f170") not in (None, "-"):
+            change_pct = round(float(data["f170"]) / 100.0, 2)
+        if data.get("f162") not in (None, "-"):
+            v = float(data["f162"]) / 100.0
+            if 0 < v < 500:
+                pe_ttm = round(v, 1)
+        if data.get("f167") not in (None, "-"):
+            v = float(data["f167"]) / 100.0
+            if 0 < v < 50:
+                pb = round(v, 2)
+    except Exception as e:
+        print(f"[WARN] Spot {code} failed: {e}")
+
+    daily = []
+    try:
+        url = (
+            "https://push2his.eastmoney.com/api/qt/stock/kline/get"
+            f"?secid={secid}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56"
+            "&klt=101&fqt=1&end=20500101&lmt=250"
+        )
+        r = requests.get(url, headers=HEADERS, timeout=12)
+        r.raise_for_status()
+        klines = (r.json().get("data") or {}).get("klines") or []
+        for row in klines:
+            parts = row.split(",")
+            if len(parts) >= 4:
+                close = float(parts[2])
+                high = float(parts[3])
+                if close > 0:
+                    daily.append({"date": parts[0], "close": round(close, 3), "high": round(high, 3)})
+    except Exception as e:
+        print(f"[WARN] Klines {code} failed: {e}")
+
+    if not daily and price is None:
+        return None
+
+    closes = [d["close"] for d in daily]
+    if price is None and closes:
+        price = closes[-1]
+
+    ma120 = round(sum(closes[-120:]) / min(len(closes), 120), 3) if closes else None
+    ma200 = round(sum(closes[-200:]) / min(len(closes), 200), 3) if closes else None
+    rsi14 = calc_rsi(closes, 14) if len(closes) >= 15 else None
+    bias120 = round((price - ma120) / ma120 * 100.0, 2) if (price and ma120) else None
+    recent_highs = [d["high"] for d in daily[-120:]] if daily else []
+    high_120 = max(recent_highs) if recent_highs else price
+    drawdown_120 = round((price - high_120) / high_120 * 100.0, 2) if (price and high_120) else 0.0
+
+    item = {
+        "code": code,
+        "name": name,
+        "price": price,
+        "change_pct": change_pct,
+        "pe_ttm": pe_ttm,
+        "pb": pb,
+        "ma120": ma120,
+        "ma200": ma200,
+        "bias120_pct": bias120,
+        "rsi14": rsi14,
+        "high_120": round(high_120, 3) if high_120 else None,
+        "drawdown_120_pct": drawdown_120,
+        "last_date": daily[-1]["date"] if daily else None,
+    }
+    if include_history:
+        item["history_daily"] = [{"date": d["date"], "close": d["close"]} for d in daily[-120:]]
+    return item
+
+
+def fetch_otc_fund_nav(code):
+    """Fetch latest official NAV for an OTC/QDII fund from EastMoney."""
+    try:
+        url = f"https://api.fund.eastmoney.com/f10/lsjz?fundCode={code}&pageIndex=1&pageSize=1"
+        headers = dict(HEADERS)
+        headers["Referer"] = f"https://fundf10.eastmoney.com/jjjz_{code}.html"
+        r = requests.get(url, headers=headers, timeout=12)
+        r.raise_for_status()
+        rows = ((r.json().get("Data") or {}).get("LSJZList")) or []
+        if rows:
+            nav = float(rows[0]["DWJZ"])
+            dt = rows[0].get("FSRQ")
+            chg = rows[0].get("JZZZL")
+            chg_f = round(float(chg), 2) if chg not in (None, "") else None
+            print(f"[OK] OTC Fund {code}: NAV={nav} ({dt})")
+            return {"code": code, "nav": round(nav, 4), "date": dt, "change_pct": chg_f}
+    except Exception as e:
+        print(f"[WARN] OTC Fund {code} fetch failed: {e}")
+    return None
+
+
 def compute_yoy(monthly):
     yoy = {}
     for ym, val in sorted(monthly.items()):
@@ -114,7 +265,6 @@ def compute_yoy(monthly):
 
 
 def fetch_fred_yoy(series_id):
-    """Download recent 12 years from FRED CSV with retries and compute monthly YoY %."""
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd=2014-01-01"
     fred_headers = {
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
@@ -144,7 +294,6 @@ def fetch_fred_yoy(series_id):
 
 
 def fetch_bls_yoy_fallback(series_map):
-    """Fallback to official US BLS Public API v1 (no key, 10-year chunks) for CPI & PPI."""
     cur_year = datetime.now().year
     windows = [
         (str(cur_year - 12), str(cur_year - 3)),
@@ -161,12 +310,7 @@ def fetch_bls_yoy_fallback(series_map):
                 "startyear": start_y,
                 "endyear": end_y,
             }
-            r = requests.post(
-                url,
-                json=payload,
-                headers={"Content-Type": "application/json"},
-                timeout=25,
-            )
+            r = requests.post(url, json=payload, headers={"Content-Type": "application/json"}, timeout=25)
             r.raise_for_status()
             data = r.json()
             series_list = (data.get("Results") or {}).get("series") or []
@@ -193,7 +337,6 @@ def fetch_bls_yoy_fallback(series_map):
 
 
 def fetch_eastmoney_macro(report_name, field_map, page_size=132):
-    """Fetch China monthly macro indicators from EastMoney Datacenter."""
     try:
         url = (
             "https://datacenter-web.eastmoney.com/api/data/v1/get"
@@ -227,8 +370,6 @@ def fetch_eastmoney_macro(report_name, field_map, page_size=132):
 
 def build_macro_dataset(gold_monthly_map, prev_macro=None):
     prev_macro = prev_macro or {}
-
-    # US Macro: try FRED first, fallback to BLS Public API for CPI & PPI if needed
     us_cpi = fetch_fred_yoy("CPIAUCSL")
     us_ppi = fetch_fred_yoy("PPIACO")
     us_m2 = fetch_fred_yoy("M2SL")
@@ -255,7 +396,6 @@ def build_macro_dataset(gold_monthly_map, prev_macro=None):
     else:
         us_series = prev_macro.get("us") or []
 
-    # China Macro (10 years)
     cn_cpi = fetch_eastmoney_macro("RPT_ECONOMY_CPI", {"cpi": "NATIONAL_SAME"})
     cn_ppi = fetch_eastmoney_macro("RPT_ECONOMY_PPI", {"ppi": "BASE_SAME"})
     cn_money = fetch_eastmoney_macro(
@@ -282,6 +422,56 @@ def build_macro_dataset(gold_monthly_map, prev_macro=None):
         cn_series = prev_macro.get("cn") or []
 
     return {"us": us_series, "cn": cn_series}
+
+
+def build_fire_dataset(prev_fire=None):
+    prev_fire = prev_fire or {}
+    watchlist = []
+    etf_515100 = prev_fire.get("etf_515100")
+    quotes = dict(prev_fire.get("quotes") or {})
+
+    for cfg in FIRE_WATCHLIST_CONFIG:
+        is_main = cfg["code"] == "515100"
+        snap = fetch_security_snapshot(cfg["secid"], cfg["code"], cfg["name"], include_history=is_main)
+        if snap:
+            snap["group"] = cfg["group"]
+            snap["tag"] = cfg["tag"]
+            snap["ref_yield"] = cfg["ref_yield"]
+            if is_main:
+                etf_515100 = dict(snap)
+            slim = {k: v for k, v in snap.items() if k != "history_daily"}
+            watchlist.append(slim)
+            quotes[cfg["code"]] = {
+                "price": snap["price"],
+                "change_pct": snap["change_pct"],
+                "date": snap["last_date"],
+            }
+            print(f"[OK] Watchlist {cfg['code']} {cfg['name']}: {snap['price']} (bias120={snap['bias120_pct']}%)")
+
+    for h in EXTRA_HOLDING_QUOTES:
+        snap = fetch_security_snapshot(h["secid"], h["code"], h["name"], include_history=False)
+        if snap and snap["price"] is not None:
+            quotes[h["code"]] = {
+                "price": snap["price"],
+                "change_pct": snap["change_pct"],
+                "date": snap["last_date"],
+            }
+            print(f"[OK] Holding quote {h['code']}: {snap['price']}")
+
+    for f_cfg in OTC_HOLDING_FUNDS:
+        nav_info = fetch_otc_fund_nav(f_cfg["code"])
+        if nav_info:
+            quotes[f_cfg["code"]] = {
+                "price": nav_info["nav"],
+                "change_pct": nav_info["change_pct"],
+                "date": nav_info["date"],
+            }
+
+    return {
+        "etf_515100": etf_515100,
+        "watchlist": watchlist or prev_fire.get("watchlist") or [],
+        "quotes": quotes,
+    }
 
 
 def main():
@@ -337,7 +527,13 @@ def main():
     if macro["us"] or macro["cn"]:
         payload["macro"] = macro
         updated = True
-        print(f"[OK] Macro updated: US={len(macro['us'])}m, CN={len(macro['cn'])}m, GoldMonthly={len(gold_monthly_map)}m")
+        print(f"[OK] Macro updated: US={len(macro['us'])}m, CN={len(macro['cn'])}m")
+
+    fire_data = build_fire_dataset(prev_fire=payload.get("fire"))
+    if fire_data.get("etf_515100") or fire_data.get("watchlist"):
+        payload["fire"] = fire_data
+        updated = True
+        print(f"[OK] FIRE updated: watchlist={len(fire_data['watchlist'])}, quotes={len(fire_data['quotes'])}")
 
     if updated:
         tz_cn = timezone(timedelta(hours=8))
